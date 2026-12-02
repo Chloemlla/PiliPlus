@@ -799,14 +799,19 @@ class VideoDetailController extends GetxController
   }) async {
     Duration? seek = defaultST ?? playedTime;
     if (seek == .zero) seek = null;
+    final upSkip = _upIntroSkipDuration();
     if (seek == null) {
       final candidates = <Duration>[
         if (getFirstSegment() case final Duration first) first,
-        if (_upIntroSkipDuration() case final Duration upSkip) upSkip,
+        if (upSkip case final Duration skip) skip,
       ];
       if (candidates.isNotEmpty) {
         seek = candidates.reduce((a, b) => a > b ? a : b);
       }
+    } else if (upSkip != null && defaultST != null && seek < upSkip) {
+      // 历史进度还停在开篇范围内（片头没看完）时也按 UP 设置跳过；
+      // 否则只要视频有一点点观看记录，开屏跳过就会静默失效。
+      seek = upSkip;
     }
     await plPlayerController.setDataSource(
       isFileSource
@@ -861,22 +866,67 @@ class VideoDetailController extends GetxController
     }
 
     defaultST = null;
+    _armDeferredUpIntroSkip();
   }
 
-  /// Opening-screen skip configured for the current video's UP, applied only
-  /// when playback starts fresh (no resume position). Null when unset.
-  Duration? _upIntroSkipDuration() {
+  /// Owner mid of the current video, or null while the video detail (which
+  /// carries the owner) has not loaded yet. A detail belonging to another
+  /// video, e.g. right after switching episodes in the same page, also yields
+  /// null so callers never apply the previous UP's setting.
+  int? get _ownerMid {
     if (isFileSource || !isUgc) return null;
-    final mid = Get.find<UgcIntroController>(tag: heroTag)
-        .videoDetail
-        .value
-        .owner
-        ?.mid;
-    if (mid == null) return null;
+    if (!Get.isRegistered<UgcIntroController>(tag: heroTag)) return null;
+    final detail = Get.find<UgcIntroController>(tag: heroTag).videoDetail.value;
+    final detailBvid = detail.bvid;
+    if (detailBvid != null && detailBvid != bvid) return null;
+    return detail.owner?.mid;
+  }
+
+  /// Opening-screen skip configured for [mid]. Null when that UP has none.
+  Duration? _upIntroSkipFor(int? mid) {
+    if (mid == null || isFileSource || !isUgc) return null;
     final seconds = Pref.upIntroSkipSeconds(mid);
     return seconds <= 0
         ? null
         : Duration(milliseconds: (seconds * 1000).round());
+  }
+
+  /// Opening-screen skip configured for the current video's UP. Null when
+  /// unset, and also while the owner is still loading; [playerInit] arms
+  /// [_armDeferredUpIntroSkip] for the latter instead of dropping the skip.
+  Duration? _upIntroSkipDuration() => _upIntroSkipFor(_ownerMid);
+
+  Worker? _upSkipDetailWorker;
+
+  /// The video detail arrives asynchronously and can land after [playerInit]
+  /// already resolved the start position; without this the per-UP skip is
+  /// lost for that video even though it is configured. Apply it once the
+  /// owner mid becomes known, but only while playback still sits inside the
+  /// opening, so a late response never yanks the viewer forward.
+  void _armDeferredUpIntroSkip() {
+    _upSkipDetailWorker?.dispose();
+    _upSkipDetailWorker = null;
+    if (isFileSource || !isUgc || _ownerMid != null) return;
+    if (!Get.isRegistered<UgcIntroController>(tag: heroTag)) return;
+    final intro = Get.find<UgcIntroController>(tag: heroTag);
+    _upSkipDetailWorker = ever<VideoDetailData>(intro.videoDetail, (detail) {
+      if (isClosed) return;
+      final mid = detail.owner?.mid;
+      if (mid == null) return;
+      final detailBvid = detail.bvid;
+      if (detailBvid != null && detailBvid != bvid) return;
+      _upSkipDetailWorker?.dispose();
+      _upSkipDetailWorker = null;
+      final skip = _upIntroSkipFor(mid);
+      if (skip == null) return;
+      // position 是 setDataSource 后按起点重置过的位置，比播放内核里
+      // 可能还没切换过来的上一段媒体进度更可靠。
+      if (plPlayerController.position.value * 1000 < skip.inMilliseconds) {
+        // isSeek: false — 不在后台等首帧缓冲，避免暂停/预加载状态下这次
+        // 补跳一直挂着（播放器已 open，直接 seek 即可）。
+        unawaited(plPlayerController.seekTo(skip, isSeek: false));
+      }
+    });
   }
 
   Future<void> openInAppMiniPlayer({String? title}) async {
@@ -1438,6 +1488,8 @@ class VideoDetailController extends GetxController
   @override
   void onClose() {
     cid.close();
+    _upSkipDetailWorker?.dispose();
+    _upSkipDetailWorker = null;
     if (isFileSource) {
       cacheLocalProgress();
     }
@@ -1461,6 +1513,8 @@ class VideoDetailController extends GetxController
 
     playedTime = null;
     defaultST = null;
+    _upSkipDetailWorker?.dispose();
+    _upSkipDetailWorker = null;
     videoUrl = null;
     audioUrl = null;
     qualityRecommendationController.clearRecommendation();

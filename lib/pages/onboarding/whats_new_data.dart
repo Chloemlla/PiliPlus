@@ -37,11 +37,12 @@ abstract final class WhatsNewData {
     ImprovementsGuidePageData(
       icon: Icons.new_releases_outlined,
       title: '本次构建更新说明',
-      subtitle: '本构建是一次性能与内部整理：精细化 MediaQuery 订阅以缩小重建范围，深链解析与下载/验证路径上的常量正则改为一次性预编译，减少重复开销。行为不变。',
+      subtitle: '本构建是一次性能与内部整理：精细化 MediaQuery 订阅以缩小重建范围，深链解析与下载/验证路径上的常量正则改为一次性预编译，减少重复开销；并修复「UP开屏跳过」在部分视频上不生效的问题。',
       bullets: [
         '版本：$versionLabel',
         'Build Time：$buildTimeLabel',
         'Commit Hash：$commitLabel',
+        '修复：「UP开屏跳过」在视频详情加载较慢、或历史进度仍停在片头范围内时会被静默忽略，表现为同一个 UP 的视频看着看着就不再跳过；现在这两种情况都会按设置的时长跳过开篇。',
         '性能：弹幕关键词与下载管理页改用精细化 MediaQuery 访问器，仅在相关指标变化时重建。',
         '性能：深链（app scheme）解析、BV 号提取与设备指纹校验的常量正则改为静态预编译，不再逐次编译。',
         '性能：个人页签名渲染与 LaTeX 公式解析的常量正则同样改为预编译，避免渲染/解析循环内重复编译。',
