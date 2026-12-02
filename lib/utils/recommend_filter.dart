@@ -7,11 +7,10 @@ abstract final class RecommendFilter {
   static int minLikeRatioForRecommend = Pref.minLikeRatioForRecommend;
   static bool exemptFilterForFollowed = Pref.exemptFilterForFollowed;
   static bool applyFilterToRelatedVideos = Pref.applyFilterToRelatedVideos;
-  static RegExp rcmdRegExp = RegExp(
+  static List<RegExp> rcmdRegExp = Pref.compileBanWord(
     Pref.banWordForRecommend,
-    caseSensitive: false,
   );
-  static bool enableFilter = rcmdRegExp.pattern.isNotEmpty;
+  static bool enableFilter = rcmdRegExp.isNotEmpty;
 
   // (web/app)rcmd
   static bool filterWithExempt(BaseVideoItemModel videoItem) {
@@ -35,7 +34,7 @@ abstract final class RecommendFilter {
 
   /// hot/rank/[filterAll]
   static bool filterTitle(String title) {
-    return (enableFilter && rcmdRegExp.hasMatch(title));
+    return enableFilter && rcmdRegExp.any((re) => re.hasMatch(title));
   }
 
   /// [filterAll]

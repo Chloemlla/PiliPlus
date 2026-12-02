@@ -39,11 +39,8 @@ class DynamicsDataModel {
     return title ?? '';
   }
 
-  static RegExp banWordForDyn = RegExp(
-    Pref.banWordForDyn,
-    caseSensitive: false,
-  );
-  static bool enableFilter = banWordForDyn.pattern.isNotEmpty;
+  static List<RegExp> banWordForDyn = Pref.compileBanWord(Pref.banWordForDyn);
+  static bool enableFilter = banWordForDyn.isNotEmpty;
 
   static bool antiGoodsDyn = Pref.antiGoodsDyn;
 
@@ -70,11 +67,13 @@ class DynamicsDataModel {
         }
         if (enableFilter) {
           if (item.orig case final orig?) {
-            if (banWordForDyn.hasMatch(_getMatchText(orig))) {
+            if (banWordForDyn.any(
+              (re) => re.hasMatch(_getMatchText(orig)),
+            )) {
               continue;
             }
           }
-          if (banWordForDyn.hasMatch(_getMatchText(item))) {
+          if (banWordForDyn.any((re) => re.hasMatch(_getMatchText(item)))) {
             continue;
           }
         }

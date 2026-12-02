@@ -12,11 +12,8 @@ abstract final class ReplyGrpc {
   static bool antiGoodsReply = Pref.antiGoodsReply;
   static var blockAtOnlyReply = Pref.blockAtOnlyReply;
   static var blockReplyAtCount = Pref.blockReplyAtCount;
-  static RegExp replyRegExp = RegExp(
-    Pref.banWordForReply,
-    caseSensitive: false,
-  );
-  static bool enableFilter = replyRegExp.pattern.isNotEmpty;
+  static List<RegExp> replyRegExp = Pref.compileBanWord(Pref.banWordForReply);
+  static bool enableFilter = replyRegExp.isNotEmpty;
 
   // static Future replyInfo({required int rpid}) {
   //   return _request(
@@ -101,7 +98,8 @@ abstract final class ReplyGrpc {
         _blockReplyAtCount(reply) ||
         _blockAtOnlyReply(reply) ||
         (antiGoodsReply && _needRemoveGoodGrpc(reply)) ||
-        (enableFilter && replyRegExp.hasMatch(reply.content.message));
+        (enableFilter &&
+            replyRegExp.any((re) => re.hasMatch(reply.content.message)));
   }
 
   static Future<LoadingState<MainListReply>> mainList({

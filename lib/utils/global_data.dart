@@ -13,6 +13,8 @@ class GlobalData {
 
   Set<int> blackMids = Pref.blackMids;
 
+  Map<int, String> whitelistMids = Pref.whitelistMids;
+
   bool dynamicsWaterfallFlow = Pref.dynamicsWaterfallFlow;
 
   bool showMedal = Pref.showMedal;
@@ -28,6 +30,13 @@ class GlobalData {
 }
 
 extension IterableExt<E> on Iterable<E> {
+  /// 过滤本地黑名单，但白名单用户始终保留（白名单优先于黑名单）。
   Iterable<E> whereNotBlocked(Object? /* mid */ Function(E element) test) =>
-      where((e) => !GlobalData().blackMids.contains(test(e)));
+      where((e) {
+        final mid = test(e);
+        if (mid is int && GlobalData().whitelistMids.containsKey(mid)) {
+          return true;
+        }
+        return !GlobalData().blackMids.contains(mid);
+      });
 }

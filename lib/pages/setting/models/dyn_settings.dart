@@ -33,12 +33,12 @@ List<SettingsModel> get dynSettings => [
     defaultVal: false,
     onChanged: (val) => ItemModulesModel.showDynDispute = val,
   ),
-  getBanWordModel(
+  getListBanWordModel(
     title: '动态关键词过滤',
     key: SettingBoxKey.banWordForDyn,
     onChanged: (value) {
       DynamicsDataModel.banWordForDyn = value;
-      DynamicsDataModel.enableFilter = value.pattern.isNotEmpty;
+      DynamicsDataModel.enableFilter = value.isNotEmpty;
     },
   ),
   const SwitchModel(

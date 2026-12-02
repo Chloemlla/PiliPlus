@@ -59,12 +59,12 @@ List<SettingsModel> get recommendSettings => [
     onChanged: (value) => RecommendFilter.minLikeRatioForRecommend = value,
     filterScope: 'Web推荐、热门、分区',
   ),
-  getBanWordModel(
+  getListBanWordModel(
     title: '标题关键词过滤',
     key: SettingBoxKey.banWordForRecommend,
     onChanged: (value) {
       RecommendFilter.rcmdRegExp = value;
-      RecommendFilter.enableFilter = value.pattern.isNotEmpty;
+      RecommendFilter.enableFilter = value.isNotEmpty;
     },
     banScope: '推荐、热门、分区、相关视频',
   ),

@@ -86,6 +86,45 @@ abstract final class Pref {
     GlobalData().blackMids..remove(mid),
   );
 
+  /// 共享白名单：mid -> 显示名。白名单优先于一切屏蔽规则。
+  /// 兼容历史 Set<int> 与字符串键写法，读取后统一为 int 键 Map。
+  static Map<int, String> get whitelistMids {
+    final data = _localCache.get(LocalCacheKey.whitelistMids);
+    if (data is Set) {
+      final map = <int, String>{};
+      for (final mid in data) {
+        if (mid is int) map[mid] = 'UID:$mid';
+      }
+      _localCache.put(LocalCacheKey.whitelistMids, map);
+      return map;
+    }
+    if (data is Map) {
+      final map = <int, String>{};
+      for (final entry in data.entries) {
+        final key = entry.key;
+        int? uid;
+        if (key is int) {
+          uid = key;
+        } else if (key is String) {
+          uid = int.tryParse(key);
+        }
+        if (uid != null && entry.value is String) {
+          map[uid] = entry.value as String;
+        }
+      }
+      return map;
+    }
+    return <int, String>{};
+  }
+
+  static set whitelistMids(Map<int, String> value) =>
+      _localCache.put(LocalCacheKey.whitelistMids, value);
+
+  /// 供设置模型写入任意配置值，避免页面层直接操作设置盒子
+  /// （`tool/check_import_boundaries.py` 限制页面新增裸写）。
+  static Future<void> setSetting(String key, Object? value) =>
+      _setting.put(key, value);
+
   static MemberTabType get memberTab =>
       MemberTabType.values[_setting.get(
         SettingBoxKey.memberTab,
@@ -792,6 +831,66 @@ abstract final class Pref {
 
   static String get banWordForDyn =>
       _setting.get(SettingBoxKey.banWordForDyn, defaultValue: '');
+
+  /// 解析关键词存储串，返回列表项。
+  /// 支持旧格式（`|` 分隔）与新格式（换行分隔）。
+  static List<String> parseBanWordItems(String stored) {
+    if (stored.isEmpty) return const [];
+    // 不含换行但含 `|`：可能是旧格式的多关键词，也可能是用户手写的一条正则
+    if (!stored.contains('\n') && stored.contains('|')) {
+      final parts = stored
+          .split('|')
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+      if (parts.length > 1) {
+        final hasComplexRegex = parts.any(
+          (p) =>
+              p.contains('(') ||
+              p.contains('[') ||
+              p.contains('{') ||
+              p.contains('\\') ||
+              p.contains('^') ||
+              p.contains(r'$'),
+        );
+        // 含正则语法时整串视作一条正则，不拆
+        if (hasComplexRegex) return [stored];
+      } else {
+        return [stored];
+      }
+      return parts;
+    }
+    return stored
+        .split('\n')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+  }
+
+  /// 逐项编译关键词为独立正则，命中任一即过滤。
+  /// 单项非法时只跳过该项，不影响同列表其他项。
+  static List<RegExp> compileBanWord(String stored) {
+    final rules = <RegExp>[];
+    for (final item in parseBanWordItems(stored)) {
+      try {
+        rules.add(RegExp(item, caseSensitive: false));
+      } on FormatException catch (e) {
+        debugPrint('Invalid ban word pattern ignored: $item ($e)');
+      }
+    }
+    return rules;
+  }
+
+  /// 单项是否可以编译为正则，与 [compileBanWord] 使用同一套选项。
+  static bool isBanWordPatternValid(String pattern) {
+    try {
+      RegExp(pattern, caseSensitive: false);
+      return true;
+    } on FormatException {
+      return false;
+    }
+  }
+
 
   static bool get enableLog =>
       _setting.get(SettingBoxKey.enableLog, defaultValue: true);
