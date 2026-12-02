@@ -932,6 +932,7 @@ abstract final class Api {
   static const String loginLog = '/x/member/web/login/log';
 
   static const String expLog = '/x/member/web/exp/log';
+  static const String coinTodayExp = '/x/web-interface/coin/today/exp';
 
   static const String moralLog = '/x/member/web/moral/log';
 

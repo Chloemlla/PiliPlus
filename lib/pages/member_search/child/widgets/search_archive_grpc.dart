@@ -9,6 +9,7 @@ import 'package:pili_plus/http/user.dart';
 import 'package:pili_plus/models/common/badge_type.dart';
 import 'package:pili_plus/models/common/stat_type.dart';
 import 'package:pili_plus/utils/date_utils.dart';
+import 'package:pili_plus/utils/global_data.dart';
 import 'package:pili_plus/utils/duration_utils.dart';
 import 'package:pili_plus/utils/em.dart';
 import 'package:pili_plus/utils/extension/dimension_ext.dart';
@@ -192,7 +193,7 @@ class SearchArchiveGrpc extends StatelessWidget {
             ),
           ),
           Text(
-            "$pubdate${arc.author.name}",
+            "$pubdate${remarkedName(arc.author.mid, arc.author.name)}",
             maxLines: 1,
             style: TextStyle(
               fontSize: 12,

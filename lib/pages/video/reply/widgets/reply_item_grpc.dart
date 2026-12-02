@@ -599,7 +599,7 @@ class ReplyItemGrpc extends StatelessWidget {
     return _replyUserInfoLayout(
       nameRow: _replyUserNameRow(
         name: Text(
-          member.name,
+          remarkedName(member.mid.toInt(), member.name),
           maxLines: 1,
           overflow: .ellipsis,
           style: TextStyle(
@@ -916,7 +916,10 @@ class ReplyItemGrpc extends StatelessWidget {
           TextSpan(
             children: [
               TextSpan(
-                text: childReply.member.name,
+                text: remarkedName(
+                  childReply.member.mid.toInt(),
+                  childReply.member.name,
+                ),
                 style: TextStyle(color: colorScheme.primary),
                 recognizer: NoDeadlineTapGestureRecognizer()
                   ..onTap = () {

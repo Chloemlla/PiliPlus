@@ -7,6 +7,7 @@ import 'package:pili_plus/models/search/suggest.dart';
 import 'package:pili_plus/models_new/search/search_rcmd/data.dart';
 import 'package:pili_plus/models_new/search/search_trending/data.dart';
 import 'package:pili_plus/utils/app_scheme.dart';
+import 'package:pili_plus/utils/clipboard_video_link_handler.dart';
 import 'package:pili_plus/utils/extension/get_ext.dart';
 import 'package:pili_plus/utils/extension/string_ext.dart';
 import 'package:pili_plus/utils/id_utils.dart';
@@ -186,6 +187,14 @@ class SSearchController extends GetxController
     }
 
     final text = controller.text;
+
+    // 分享文案里夹带的链接（如「【标题】 https://b23.tv/xxxx」）先抽出链接再跳转，
+    // 抽不出链接时按普通关键词搜索。
+    final sharedLink = ClipboardVideoLinkHandler.extractVideoLink(text);
+    if (sharedLink != null &&
+        await PiliScheme.routePushFromUrl(sharedLink, selfHandle: true)) {
+      return;
+    }
 
     if (await PiliScheme.routePushFromUrl(text, selfHandle: true)) {
       return;

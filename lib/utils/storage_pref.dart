@@ -124,6 +124,29 @@ abstract final class Pref {
   static set whitelistMids(Map<int, String> value) =>
       _localCache.put(LocalCacheKey.whitelistMids, value);
 
+  /// UP 主自定义备注：mid -> 备注文本（可多行，首行用于替换昵称）。
+  static Map<int, String> get remarkMids {
+    final data = _localCache.get(LocalCacheKey.remarkMids);
+    if (data is! Map) return <int, String>{};
+    final map = <int, String>{};
+    for (final entry in data.entries) {
+      final key = entry.key;
+      final value = entry.value;
+      final mid = key is int ? key : int.tryParse('$key');
+      if (mid == null || value is! String) continue;
+      final remark = value.trim();
+      if (remark.isNotEmpty) map[mid] = remark;
+    }
+    return map;
+  }
+
+  static set remarkMids(Map<int, String> value) =>
+      _localCache.put(LocalCacheKey.remarkMids, value);
+
+  /// 备注首行替换原昵称显示；默认关闭。
+  static bool get remarkReplaceName =>
+      _setting.get(SettingBoxKey.remarkReplaceName, defaultValue: false);
+
   /// 动态流屏蔽用户（仅动态流生效，与全局黑名单分开）。
   static Set<int> get dynamicsBlockedMids => _localCache.get(
     LocalCacheKey.dynamicsBlockedMids,
@@ -838,6 +861,25 @@ abstract final class Pref {
           '$key': value,
       },
     );
+  }
+
+  /// 搜索结果本地过滤：包含词 / 排除词（换行分隔，按字面包含匹配）。
+  static List<String> get searchFilterInclude => _searchKeywordList(
+    SettingBoxKey.searchFilterInclude,
+  );
+
+  static List<String> get searchFilterExclude => _searchKeywordList(
+    SettingBoxKey.searchFilterExclude,
+  );
+
+  static List<String> _searchKeywordList(String key) {
+    final raw = _setting.get(key, defaultValue: '');
+    if (raw is! String || raw.isEmpty) return const [];
+    return raw
+        .split('\n')
+        .map((e) => e.trim().toLowerCase())
+        .where((e) => e.isNotEmpty)
+        .toList();
   }
 
   static bool get recordSearchHistory =>

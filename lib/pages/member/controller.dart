@@ -14,6 +14,7 @@ import 'package:pili_plus/models_new/space/space/setting.dart';
 import 'package:pili_plus/models_new/space/space/tab2.dart';
 import 'package:pili_plus/pages/common/common_data_controller.dart';
 import 'package:pili_plus/utils/accounts.dart';
+import 'package:pili_plus/utils/global_data.dart';
 import 'package:pili_plus/utils/extension/nested_scroll_ext.dart';
 import 'package:pili_plus/utils/request_utils.dart';
 import 'package:pili_plus/utils/share_utils.dart';
@@ -38,6 +39,9 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
 
   int? isFollowed; // 被关注
   RxInt relation = 0.obs;
+
+  /// 本地备注（空间页可编辑，随 GlobalData 的 remarkVersion 刷新）。
+  RxString remark = ''.obs;
   bool get isFollow {
     final relation = this.relation.value;
     return relation != 0 && relation != 128 && relation != -1;
@@ -191,6 +195,66 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
     mid: mid,
     fromViewAid: fromViewAid,
   );
+
+  /// 同步备注到本地存储与界面；空备注即删除。
+  void saveRemark(String value) {
+    final newRemark = value.trim();
+    final map = Map<int, String>.from(GlobalData().remarkMids);
+    if (newRemark.isEmpty) {
+      map.remove(mid);
+    } else {
+      map[mid] = newRemark;
+    }
+    Pref.remarkMids = map;
+    GlobalData().remarkMids = map;
+    remark.value = newRemark;
+    GlobalData().remarkVersion.value++;
+    SmartDialog.showToast(newRemark.isEmpty ? '已删除备注' : '已保存备注');
+  }
+
+  void editRemark(BuildContext context) {
+    remark.value = GlobalData().remarkMids[mid] ?? '';
+    final textController = TextEditingController(text: remark.value);
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        return AlertDialog(
+          title: const Text('设置备注'),
+          content: TextField(
+            controller: textController,
+            minLines: 1,
+            maxLines: 3,
+            autofocus: true,
+            style: const TextStyle(fontSize: 14),
+            decoration: InputDecoration(
+              hintText: '留空则删除备注；首行可在开启「备注替换昵称」后显示为名字',
+              hintStyle: TextStyle(
+                fontSize: 13,
+                color: theme.colorScheme.outline,
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: Get.back,
+              child: Text(
+                '取消',
+                style: TextStyle(color: theme.colorScheme.outline),
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                saveRemark(textController.text);
+                Get.back();
+              },
+              child: const Text('确定'),
+            ),
+          ],
+        );
+      },
+    ).whenComplete(textController.dispose);
+  }
 
   void blockUser(BuildContext context) {
     if (!account.isLogin) {

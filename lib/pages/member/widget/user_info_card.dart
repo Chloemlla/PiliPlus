@@ -41,6 +41,7 @@ import 'package:pili_plus/utils/utils.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:pili_plus/utils/global_data.dart';
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 
@@ -207,7 +208,7 @@ class UserInfoCard extends StatelessWidget {
           GestureDetector(
             onTap: () => Utils.copyText(card.name!),
             child: Text(
-              card.name!,
+              remarkedName(card.mid, card.name),
               strutStyle: const StrutStyle(
                 height: 1,
                 leading: 0,

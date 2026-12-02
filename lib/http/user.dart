@@ -35,6 +35,15 @@ abstract final class UserHttp {
   //   }
   // }
 
+  /// 今日投币已获得的经验值（B 站每日上限 50）。
+  static Future<LoadingState<int>> coinTodayExp() async {
+    final res = await Request().get(Api.coinTodayExp);
+    if (res.data['code'] == 0) {
+      return Success((res.data['data'] as num?)?.toInt() ?? 0);
+    }
+    return Error(res.data['message']);
+  }
+
   static Future<LoadingState<UserInfoData>> userInfo() async {
     final res = await Request().get(Api.userInfo);
     if (res.data['code'] == 0) {

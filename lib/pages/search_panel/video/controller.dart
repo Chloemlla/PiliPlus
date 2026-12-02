@@ -73,6 +73,10 @@ class SearchVideoController
   }
 
   @override
+  String? searchableText(SearchVideoItemModel item) =>
+      '${item.title} ${item.owner.name ?? ''}';
+
+  @override
   List<SearchVideoItemModel>? getDataList(SearchVideoData response) {
     return response.list;
   }

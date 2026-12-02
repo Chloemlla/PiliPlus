@@ -5,6 +5,7 @@ import 'package:pili_plus/models/dynamics/up.dart';
 import 'package:pili_plus/pages/dynamics/controller.dart';
 import 'package:pili_plus/pages/live_follow/view.dart';
 import 'package:pili_plus/utils/accounts.dart';
+import 'package:pili_plus/utils/global_data.dart';
 import 'package:pili_plus/utils/extension/num_ext.dart';
 import 'package:pili_plus/utils/feed_back.dart';
 import 'package:pili_plus/utils/page_utils.dart';
@@ -228,7 +229,9 @@ class _UpPanelState extends State<UpPanel> {
               Padding(
                 padding: const .symmetric(horizontal: 4),
                 child: Text(
-                  isTop ? '${item.uname}\n' : item.uname!,
+                  isTop
+                      ? '${remarkedName(item.mid, item.uname)}\n'
+                      : remarkedName(item.mid, item.uname),
                   maxLines: 2,
                   textAlign: .center,
                   overflow: .ellipsis,

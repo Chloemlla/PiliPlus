@@ -21,6 +21,7 @@ import 'package:pili_plus/utils/date_utils.dart';
 import 'package:pili_plus/utils/extension/num_ext.dart';
 import 'package:pili_plus/utils/extension/theme_ext.dart';
 import 'package:pili_plus/utils/feed_back.dart';
+import 'package:pili_plus/utils/global_data.dart';
 import 'package:pili_plus/utils/image_utils.dart';
 import 'package:pili_plus/utils/page_utils.dart';
 import 'package:pili_plus/utils/request_utils.dart';
@@ -107,7 +108,7 @@ class AuthorPanel extends StatelessWidget {
           crossAxisAlignment: .start,
           children: [
             Text(
-              moduleAuthor.name!,
+              remarkedName(moduleAuthor.mid, moduleAuthor.name),
               maxLines: 1,
               overflow: .ellipsis,
               style: TextStyle(

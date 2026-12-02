@@ -45,6 +45,7 @@ import 'package:pili_plus/utils/utils.dart';
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:pili_plus/utils/global_data.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:flutter/material.dart';
@@ -104,7 +105,12 @@ class _MemberPageState extends State<MemberPage> {
                 return [
                   DynamicSliverAppBar.medium(
                     actions: _actions(theme),
-                    title: Text(_userController.username ?? ''),
+                    title: Text(
+                      remarkedName(
+                        _userController.mid,
+                        _userController.username,
+                      ),
+                    ),
                     flexibleSpace: Obx(
                       () => UserInfoCard(
                         isOwner:
@@ -134,7 +140,12 @@ class _MemberPageState extends State<MemberPage> {
                   title: GestureDetector(
                     onTap: _userController.onReload,
                     behavior: HitTestBehavior.opaque,
-                    child: Text(_userController.username ?? ''),
+                    child: Text(
+                      remarkedName(
+                        _userController.mid,
+                        _userController.username,
+                      ),
+                    ),
                   ),
                 ),
               ];
@@ -348,6 +359,17 @@ class _MemberPageState extends State<MemberPage> {
       icon: const Icon(Icons.more_vert),
       itemBuilder: (_) => <PopupMenuEntry>[
         if (_userController.account.mid != _mid) ...[
+          PopupMenuItem(
+            onTap: () => _userController.editRemark(context),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.edit_note, size: 19),
+                SizedBox(width: 10),
+                Text('设置备注'),
+              ],
+            ),
+          ),
           PopupMenuItem(
             onTap: () => _userController.blockUser(context),
             child: Row(

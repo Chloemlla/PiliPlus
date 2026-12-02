@@ -154,6 +154,17 @@ List<SettingsModel> get styleSettings => [
     onChanged: (value) => GlobalData().showMedal = value,
   ),
   SwitchModel(
+    title: '备注替换昵称',
+    subtitle: '开启后已设置备注的 UP 在卡片、评论、动态、播放页等处以备注首行代替原昵称',
+    leading: const Icon(Icons.edit_note),
+    setKey: SettingBoxKey.remarkReplaceName,
+    defaultVal: false,
+    onChanged: (value) {
+      GlobalData().remarkReplaceName = value;
+      GlobalData().remarkVersion.value++;
+    },
+  ),
+  SwitchModel(
     title: '展示头像/评论/动态装饰',
     leading: const Icon(MdiIcons.stickerCircleOutline),
     setKey: SettingBoxKey.showDecorate,

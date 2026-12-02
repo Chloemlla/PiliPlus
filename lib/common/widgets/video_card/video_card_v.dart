@@ -11,6 +11,7 @@ import 'package:pili_plus/models_new/video/video_detail/dimension.dart';
 import 'package:pili_plus/utils/app_scheme.dart';
 import 'package:pili_plus/utils/date_utils.dart';
 import 'package:pili_plus/utils/duration_utils.dart';
+import 'package:pili_plus/utils/global_data.dart';
 import 'package:pili_plus/utils/extension/dimension_ext.dart';
 import 'package:pili_plus/utils/id_utils.dart';
 import 'package:pili_plus/utils/page_utils.dart';
@@ -212,7 +213,10 @@ class VideoCardV extends StatelessWidget {
                 Expanded(
                   flex: 1,
                   child: Text(
-                    videoItem.owner.name.toString(),
+                    remarkedName(
+                      videoItem.owner.mid,
+                      videoItem.owner.name,
+                    ),
                     maxLines: 1,
                     overflow: .ellipsis,
                     semanticsLabel: 'UP：${videoItem.owner.name}',

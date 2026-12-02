@@ -25,6 +25,7 @@ import 'package:pili_plus/pages/video/widgets/header_control.dart'
 import 'package:pili_plus/plugin/pl_player/models/play_repeat.dart';
 import 'package:pili_plus/services/shutdown_timer_service.dart';
 import 'package:pili_plus/utils/date_utils.dart';
+import 'package:pili_plus/utils/global_data.dart';
 import 'package:pili_plus/utils/duration_utils.dart';
 import 'package:pili_plus/utils/extension/num_ext.dart';
 import 'package:pili_plus/utils/extension/string_ext.dart';
@@ -1004,7 +1005,10 @@ class _AudioPageState extends State<AudioPage> {
                                 type: ImageType.avatar,
                               ),
                             Text(
-                              audioItem.owner.name,
+                              remarkedName(
+                                audioItem.owner.mid,
+                                audioItem.owner.name,
+                              ),
                             ),
                           ],
                         ),

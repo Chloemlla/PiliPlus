@@ -10,6 +10,7 @@ import 'package:pili_plus/models/horizontal_video_model.dart';
 import 'package:pili_plus/models_new/video/video_detail/dimension.dart';
 import 'package:pili_plus/utils/date_utils.dart';
 import 'package:pili_plus/utils/duration_utils.dart';
+import 'package:pili_plus/utils/global_data.dart';
 import 'package:pili_plus/utils/page_utils.dart';
 import 'package:pili_plus/utils/platform_utils.dart';
 import 'package:flutter/material.dart';
@@ -185,7 +186,7 @@ class VideoCardH extends StatelessWidget {
               ),
             ),
           Text(
-            "$pubdate${videoItem.owner.name}",
+            "$pubdate${remarkedName(videoItem.owner.mid, videoItem.owner.name)}",
             maxLines: 1,
             style: TextStyle(
               fontSize: 12,

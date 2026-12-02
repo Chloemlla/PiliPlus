@@ -36,6 +36,7 @@ import 'package:pili_plus/utils/extension/get_ext.dart';
 import 'package:pili_plus/utils/extension/num_ext.dart';
 import 'package:pili_plus/utils/extension/string_ext.dart';
 import 'package:pili_plus/utils/extension/theme_ext.dart';
+import 'package:pili_plus/utils/global_data.dart';
 import 'package:pili_plus/utils/feed_back.dart';
 import 'package:pili_plus/utils/id_utils.dart';
 import 'package:pili_plus/utils/num_utils.dart';
@@ -922,7 +923,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
               crossAxisAlignment: .start,
               children: [
                 Text(
-                  userStat.card?.name ?? "",
+                  remarkedName(userStat.card?.mid, userStat.card?.name),
                   maxLines: 1,
                   overflow: .ellipsis,
                   style: TextStyle(

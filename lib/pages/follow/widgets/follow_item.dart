@@ -2,9 +2,53 @@ import 'package:pili_plus/common/widgets/pendant_avatar.dart';
 import 'package:pili_plus/models_new/follow/list.dart';
 import 'package:pili_plus/pages/share/view.dart' show UserModel;
 import 'package:pili_plus/utils/feed_back.dart';
+import 'package:pili_plus/utils/global_data.dart';
 import 'package:pili_plus/utils/request_utils.dart';
+import 'package:pili_plus/utils/storage_pref.dart';
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
+
+/// 关注列表长按/右键编辑备注。
+Future<void> showFollowItemRemarkDialog(
+  BuildContext context,
+  FollowItemModel item,
+) async {
+  final controller = TextEditingController(
+    text: GlobalData().remarkMids[item.mid] ?? '',
+  );
+  final result = await showDialog<String>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('设置备注'),
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        minLines: 1,
+        maxLines: 3,
+        decoration: const InputDecoration(hintText: '留空则删除备注'),
+      ),
+      actions: [
+        TextButton(onPressed: Get.back, child: const Text('取消')),
+        TextButton(
+          onPressed: () => Get.back(result: controller.text),
+          child: const Text('确定'),
+        ),
+      ],
+    ),
+  );
+  controller.dispose();
+  if (result == null) return;
+  final map = Map<int, String>.from(GlobalData().remarkMids);
+  final remark = result.trim();
+  if (remark.isEmpty) {
+    map.remove(item.mid);
+  } else {
+    map[item.mid] = remark;
+  }
+  Pref.remarkMids = map;
+  GlobalData().remarkMids = map;
+  GlobalData().remarkVersion.value++;
+}
 
 class FollowItem extends StatelessWidget {
   final FollowItemModel item;
@@ -49,6 +93,8 @@ class FollowItem extends StatelessWidget {
     return Material(
       type: .transparency,
       child: InkWell(
+        onLongPress: () => showFollowItemRemarkDialog(context, item),
+        onSecondaryTap: () => showFollowItemRemarkDialog(context, item),
         onTap: () {
           if (onSelect != null) {
             onSelect!.call(
@@ -81,11 +127,22 @@ class FollowItem extends StatelessWidget {
                   crossAxisAlignment: .start,
                   children: [
                     Text(
-                      item.uname!,
+                      remarkedName(item.mid, item.uname),
                       maxLines: 1,
                       overflow: .ellipsis,
                       style: const TextStyle(fontSize: 14),
                     ),
+                    if (remarkOf(item.mid) case final remark?
+                        when remark != item.uname)
+                      Text(
+                        remark,
+                        maxLines: 1,
+                        overflow: .ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: colorScheme.outline,
+                        ),
+                      ),
                     if (item.sign != null)
                       Text(
                         item.sign!,

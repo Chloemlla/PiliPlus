@@ -1,6 +1,7 @@
 import 'package:pili_plus/common/widgets/pendant_avatar.dart';
 import 'package:pili_plus/models/search/result.dart';
 import 'package:pili_plus/utils/bili_utils.dart';
+import 'package:pili_plus/utils/global_data.dart';
 import 'package:pili_plus/utils/num_utils.dart';
 import 'package:get/get_core/src/get_main.dart';
 import 'package:get/get_navigation/src/extension_navigation.dart';
@@ -45,7 +46,7 @@ class SearchUserItem extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      item.uname!,
+                      remarkedName(item.mid, item.uname),
                       style: const TextStyle(
                         fontSize: 14,
                       ),

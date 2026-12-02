@@ -323,6 +323,16 @@ List<SettingsModel> get extraSettings => [
     setKey: SettingBoxKey.recordSearchHistory,
     defaultVal: true,
   ),
+  getListTextModel(
+    title: '搜索包含词',
+    key: SettingBoxKey.searchFilterInclude,
+    banScope: '搜索结果（标题与作者）',
+  ),
+  getListTextModel(
+    title: '搜索排除词',
+    key: SettingBoxKey.searchFilterExclude,
+    banScope: '搜索结果（标题与作者）',
+  ),
   SwitchModel(
     title: '预览 Live Photo',
     subtitle: '开启则以视频形式预览 Live Photo，否则预览静态图片',

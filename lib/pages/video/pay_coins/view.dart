@@ -4,7 +4,10 @@ import 'dart:math' show max;
 
 import 'package:pili_plus/common/assets.dart';
 import 'package:pili_plus/common/widgets/scroll_physics.dart';
+import 'package:pili_plus/http/loading_state.dart';
+import 'package:pili_plus/http/user.dart';
 import 'package:pili_plus/pages/common/publish/publish_route.dart';
+import 'package:pili_plus/utils/accounts.dart';
 import 'package:pili_plus/utils/extension/num_ext.dart';
 import 'package:pili_plus/utils/extension/size_ext.dart';
 import 'package:pili_plus/utils/extension/widget_ext.dart';
@@ -90,6 +93,20 @@ class _PayCoinsPageState extends State<PayCoinsPage>
 
   final num? _coins = GlobalData().coins;
 
+  /// 今日通过投币已获得的经验（B 站每日上限 50）；未登录或接口失败时为 null。
+  late final RxInt? _todayExp = Accounts.main.isLogin ? RxInt(-1) : null;
+
+  static const int _dailyCoinExpLimit = 50;
+
+  Future<void> _fetchTodayExp() async {
+    final todayExp = _todayExp;
+    if (todayExp == null) return;
+    final res = await UserHttp.coinTodayExp();
+    if (res case Success(:final response)) {
+      todayExp.value = response;
+    }
+  }
+
   bool _canPay(int index) {
     if (index == 1 && widget.hasCoin) {
       return false;
@@ -113,6 +130,7 @@ class _PayCoinsPageState extends State<PayCoinsPage>
   @override
   void initState() {
     super.initState();
+    _fetchTodayExp();
     if (_hasCopyright) {
       _controller = PageController(viewportFraction: 0.30);
     }
@@ -417,6 +435,29 @@ class _PayCoinsPageState extends State<PayCoinsPage>
                   ),
                 ),
               ],
+              if (_todayExp case final todayExp?)
+                Obx(() {
+                  final exp = todayExp.value;
+                  if (exp < 0) return const SizedBox.shrink();
+                  final gain = math.min(
+                    (_pageIndex.value + 1) * 10,
+                    math.max(0, _dailyCoinExpLimit - exp),
+                  );
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Center(
+                      child: Text(
+                        gain > 0
+                            ? '经验值+$gain（今日$exp/$_dailyCoinExpLimit）'
+                            : '今日投币经验已达上限（$exp/$_dailyCoinExpLimit）',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.75),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  );
+                }),
               const SizedBox(height: 10),
               Stack(
                 clipBehavior: Clip.none,

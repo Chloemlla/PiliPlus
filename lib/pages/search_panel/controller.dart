@@ -9,6 +9,7 @@ import 'package:pili_plus/models/common/search/video_search_type.dart';
 import 'package:pili_plus/models/search/result.dart';
 import 'package:pili_plus/pages/common/common_list_controller.dart';
 import 'package:pili_plus/pages/search_result/controller.dart';
+import 'package:pili_plus/utils/search_keyword_filter.dart';
 import 'package:pili_plus/utils/extension/scroll_controller_ext.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -77,9 +78,16 @@ class SearchPanelController<R extends SearchNumData<T>, T>
     queryData();
   }
 
+  /// 本地关键词过滤用的可匹配文本；返回 null 表示该类型不参与本地过滤。
+  String? searchableText(T item) => null;
+
   @override
   List<T>? getDataList(R response) {
-    return response.list;
+    final list = response.list;
+    if (list == null || !SearchKeywordFilter.isActive) return list;
+    return list
+        .where((item) => SearchKeywordFilter.accept(searchableText(item)))
+        .toList();
   }
 
   @override

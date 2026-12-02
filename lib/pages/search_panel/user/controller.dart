@@ -16,6 +16,10 @@ class SearchUserController
   });
 
   @override
+  String? searchableText(SearchUserItemModel item) =>
+      '${item.uname ?? ''} ${item.usign ?? ''}';
+
+  @override
   void onInit() {
     super.onInit();
     userType = UserType.all.obs;

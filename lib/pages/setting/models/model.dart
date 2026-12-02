@@ -334,6 +334,49 @@ SettingsModel getListBanWordModel({
   );
 }
 
+/// 纯文本列表编辑（不做正则校验），用于按字面包含匹配的关键词，
+/// 例如搜索结果本地过滤。存储为换行分隔的字符串。
+SettingsModel getListTextModel({
+  required String title,
+  required String key,
+  ValueChanged<List<String>>? onChanged,
+  String? banScope,
+}) {
+  String stored = GStorage.setting.get(key, defaultValue: '');
+  List<String> parse(String raw) => raw
+      .split('\n')
+      .map((e) => e.trim())
+      .where((e) => e.isNotEmpty)
+      .toList();
+  return NormalModel(
+    leading: const Icon(Icons.filter_alt_outlined),
+    title: title,
+    getSubtitle: () {
+      final count = parse(stored).length;
+      final subtitle = count == 0 ? '点击添加' : '$count 个关键词';
+      if (banScope == null) return subtitle;
+      return '作用域: $banScope\n$subtitle';
+    },
+    onTap: (context, setState) async {
+      final result = await showDialog<List<String>>(
+        context: context,
+        builder: (context) => ListEditorDialog(
+          title: title,
+          initialItems: parse(stored),
+          hintText: '输入关键词（按字面包含匹配）',
+          itemLabel: '关键词',
+        ),
+      );
+      if (result == null) return;
+      stored = result.join('\n');
+      setState();
+      onChanged?.call(result);
+      SmartDialog.showToast('已保存');
+      Pref.setSetting(key, stored);
+    },
+  );
+}
+
 /// 带昵称的 UID 列表编辑：显示为「昵称 (UID)」，新增项只输 UID。
 SettingsModel getListUidWithNameModel({
   required String title,

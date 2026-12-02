@@ -1,6 +1,7 @@
 import 'package:pili_plus/common/widgets/image/network_img_layer.dart';
 import 'package:pili_plus/models/common/image_type.dart';
 import 'package:pili_plus/models_new/follow/list.dart';
+import 'package:pili_plus/utils/global_data.dart';
 import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 
@@ -46,7 +47,7 @@ class FollowTypeItem extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      item.uname!,
+                      remarkedName(item.mid, item.uname),
                       style: const TextStyle(fontSize: 14),
                     ),
                     if (item.sign case final sign?)
