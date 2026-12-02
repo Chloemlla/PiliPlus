@@ -180,10 +180,15 @@ jobs:
 
       - name: Package AppImage
         env:
-          APPIMAGETOOL_SHA256: 95cbe7cce9717fce90c484e34052ee7c7f1d7635b33c12525b4776826a7d29b6
+          # Pin a tagged release: the "continuous" asset is rebuilt in place, so a
+          # digest pinned against it goes stale without any change on our side.
+          APPIMAGETOOL_SHA256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+          # Ubuntu runners do not ship libfuse2; extract-and-run keeps the tool
+          # usable without mounting the AppImage.
+          APPIMAGE_EXTRACT_AND_RUN: "1"
         run: |
           printf "下载 appimagetool...\n"
-          wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          wget -q https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
           printf '%s  appimagetool-x86_64.AppImage\n' "$APPIMAGETOOL_SHA256" | sha256sum -c -
           chmod +x appimagetool-x86_64.AppImage
 
