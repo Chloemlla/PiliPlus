@@ -1,5 +1,6 @@
 import 'package:pili_plus/common/widgets/button/icon_button.dart';
 import 'package:pili_plus/common/widgets/dialog/dialog.dart';
+import 'package:pili_plus/common/widgets/dialog/export_import.dart';
 import 'package:pili_plus/common/widgets/keep_alive_wrapper.dart';
 import 'package:pili_plus/common/widgets/loading_widget/loading_widget.dart';
 import 'package:pili_plus/common/widgets/scroll_physics.dart';
@@ -8,8 +9,8 @@ import 'package:pili_plus/models/user/danmaku_block.dart';
 import 'package:pili_plus/models/user/danmaku_rule.dart';
 import 'package:pili_plus/pages/danmaku_block/controller.dart';
 import 'package:pili_plus/plugin/pl_player/controller.dart';
-import 'package:pili_plus/utils/storage.dart';
-import 'package:pili_plus/utils/storage_key.dart';
+import 'package:pili_plus/utils/storage_pref.dart';
+import 'package:pili_plus/utils/utils.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -44,14 +45,33 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
   void dispose() {
     final ruleFilter = RuleFilter.fromRuleTypeEntries(_controller.rules);
     plPlayerController.filters = ruleFilter;
-    GStorage.localCache.put(LocalCacheKey.danmakuFilterRules, ruleFilter);
+    // 只在成功拉取过服务端规则时才落盘，避免查询失败时用空列表覆盖本地缓存。
+    if (_controller.loaded) {
+      Pref.danmakuFilterRule = ruleFilter;
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return SimpleScaffold(
-      appBar: AppBar(title: const Text('弹幕屏蔽')),
+      appBar: AppBar(
+        title: const Text('弹幕屏蔽'),
+        actions: [
+          IconButton(
+            tooltip: '导入/导出',
+            icon: const Icon(Icons.import_export),
+            onPressed: () => showImportExportDialog<List<dynamic>>(
+              context,
+              title: '弹幕屏蔽规则',
+              onExport: () =>
+                  Utils.jsonEncoder.convert(_controller.exportRules()),
+              onImport: _controller.importDanmakuFilter,
+              localFileName: () => 'danmaku_block',
+            ),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           TabBar(
@@ -161,7 +181,7 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
     String filter = initFilter;
     final hintText = switch (type) {
       DmBlockType.keyword => '输入过滤的关键词，其它类别请切换标签页后添加',
-      DmBlockType.regex => '输入//之间的正则表达式，无需包含头尾的"/"',
+      DmBlockType.regex => '输入正则表达式；可用 // 包裹并追加 i/m/s/u 修饰，如 /^\\d+i/i',
       DmBlockType.uid => '输入用户UID',
     };
     final isUid = type == DmBlockType.uid;
@@ -196,6 +216,11 @@ class _DanmakuBlockPageState extends State<DanmakuBlockPage> {
           TextButton(
             child: const Text('确定'),
             onPressed: () async {
+              if (type == DmBlockType.regex &&
+                  RuleFilter.compileDanmakuRegExp(filter) == null) {
+                SmartDialog.showToast('正则表达式无效，请检查后再试');
+                return;
+              }
               if (filter != initFilter) {
                 Get.back();
                 if (itemId != null) {

@@ -43,7 +43,10 @@ abstract final class AndroidMmkvStorageCodec {
       return {
         '@appType': 'RuleFilter',
         'dmFilterString': value.dmFilterString,
-        'dmRegExp': value.dmRegExp.map((item) => item.pattern).toList(),
+        'dmRegExp': [
+          ...value.dmRegExp.map((item) => item.pattern),
+          ...value.invalidDmRegExp,
+        ],
         'dmUid': value.dmUid.toList(),
       };
     }
@@ -53,13 +56,23 @@ abstract final class AndroidMmkvStorageCodec {
   static dynamic decodeLocalCacheValue(Object? value) {
     if (value case {'@appType': 'RuleFilter'}) {
       final map = Map<String, dynamic>.from(value as Map);
+      final patterns = List<String>.from(
+        map['dmRegExp'] as List? ?? const [],
+      );
+      final dmRegExp = <RegExp>[];
+      final invalid = <String>[];
+      for (final pattern in patterns) {
+        if (RuleFilter.compileDanmakuRegExp(pattern) case final compiled?) {
+          dmRegExp.add(compiled);
+        } else {
+          invalid.add(pattern);
+        }
+      }
       return RuleFilter(
         List<String>.from(map['dmFilterString'] as List? ?? const []),
-        List<String>.from(map['dmRegExp'] as List? ?? const [])
-            .map((item) => RegExp(item, caseSensitive: false))
-            .toList(),
+        dmRegExp,
         List<String>.from(map['dmUid'] as List? ?? const []).toSet(),
-      );
+      )..invalidDmRegExp = invalid;
     }
     return value;
   }

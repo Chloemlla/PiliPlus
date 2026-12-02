@@ -27,6 +27,9 @@ mixin BlockConfigMixin {
   late final blockColor = Pref.blockColor;
   late final blockLimit = Pref.blockLimit * 1000;
   late final blockSettings = Pref.blockSettings;
+
+  /// 手动拖动进入片段是否跳过。每个视频初始化时重新读取，设置改动下一次生效。
+  bool blockSkipWhenSeekIntoSegment = Pref.blockSkipWhenSeekIntoSegment;
   late final enableList = blockSettings
       .where((item) => item.second != SkipType.disable)
       .map((item) => item.first.name)
@@ -79,6 +82,8 @@ mixin BlockMixin on GetxController {
 
   Future<void> initSkip() async {
     if (isClosed) return;
+    blockConfig.blockSkipWhenSeekIntoSegment =
+        Pref.blockSkipWhenSeekIntoSegment;
     if (_segmentList.isNotEmpty) {
       _blockListener?.cancel();
       await player?.stream.buffer.first;
@@ -97,7 +102,12 @@ mixin BlockMixin on GetxController {
         //   debugPrint(
         //       '${position.inSeconds},,${item.segment.first},,${item.segment.second},,${item.skipType.name},,${item.hasSkipped}');
         // }
-        if (msPos >= item.segment.$1 && msPos < item.segment.$2) {
+        // 默认只处理自然播放进入片段（距起点不足 1 秒）；开启设置后，
+        // 手动拖动到片段中间同样触发跳过。
+        if (msPos >= item.segment.$1 &&
+            msPos < item.segment.$2 &&
+            (blockConfig.blockSkipWhenSeekIntoSegment ||
+                msPos - item.segment.$1 < 1000)) {
           switch (item.skipType) {
             case SkipType.alwaysSkip:
               onSkip(item);

@@ -56,6 +56,7 @@ import 'package:pili_plus/utils/persistence.dart';
 import 'package:pili_plus/utils/platform_utils.dart';
 import 'package:pili_plus/utils/storage.dart';
 import 'package:pili_plus/utils/storage_key.dart';
+import 'package:pili_plus/models/common/dm_chart_source.dart';
 import 'package:pili_plus/utils/storage_pref.dart';
 import 'package:pili_plus/utils/utils.dart';
 import 'package:archive/archive.dart' show getCrc32;
@@ -504,7 +505,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   late final showBangumiReply = Pref.showBangumiReply;
   late final reverseFromFirst = Pref.reverseFromFirst;
   late final horizontalPreview = Pref.horizontalPreview;
-  late final showDmChart = Pref.showDmChart;
+
+  /// 高能进度条是否展示；随设置项「高能进度条数据来源」实时变化。
+  bool get showDmChart => Pref.dmChartSource != DmChartSource.disabled;
   late final showViewPoints = Pref.showViewPoints;
   late final showFsScreenshotBtn = Pref.showFsScreenshotBtn;
   late final showFsLockBtn = Pref.showFsLockBtn;

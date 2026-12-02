@@ -37,6 +37,7 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
   final List<Color> _blockColor = Pref.blockColor;
   String _userId = Pref.blockUserID;
   bool _blockToast = Pref.blockToast;
+  bool _blockSkipWhenSeekIntoSegment = Pref.blockSkipWhenSeekIntoSegment;
   String _blockServer = Pref.blockServer;
   bool _blockTrack = Pref.blockTrack;
   final _serverStatus = Rxn<bool>();
@@ -231,6 +232,40 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
           scale: 0.8,
           child: Switch(
             value: _blockToast,
+            onChanged: (val) => update(),
+          ),
+        ),
+      );
+    },
+  );
+
+  Widget _blockSkipWhenSeekItem(
+    TextStyle titleStyle,
+    TextStyle subTitleStyle,
+  ) => Builder(
+    builder: (context) {
+      void update() {
+        _blockSkipWhenSeekIntoSegment = !_blockSkipWhenSeekIntoSegment;
+        setting.put(
+          SettingBoxKey.blockSkipWhenSeekIntoSegment,
+          _blockSkipWhenSeekIntoSegment,
+        );
+        (context as Element).markNeedsBuild();
+      }
+
+      return ListTile(
+        dense: true,
+        onTap: update,
+        title: Text('快进到片段中间时跳过', style: titleStyle),
+        subtitle: Text(
+          '开启后手动拖动进度进入片段也会自动跳过；关闭时只在正常播放进入片段时跳过',
+          style: subTitleStyle,
+        ),
+        trailing: Transform.scale(
+          alignment: Alignment.centerRight,
+          scale: 0.8,
+          child: Switch(
+            value: _blockSkipWhenSeekIntoSegment,
             onChanged: (val) => update(),
           ),
         ),
@@ -492,6 +527,10 @@ class _SponsorBlockPageState extends State<SponsorBlockPage> {
           ),
           sliverDivider,
           SliverToBoxAdapter(child: _blockToastItem(titleStyle)),
+          sliverDivider,
+          SliverToBoxAdapter(
+            child: _blockSkipWhenSeekItem(titleStyle, subTitleStyle),
+          ),
           sliverDivider,
           SliverToBoxAdapter(child: _blockTrackItem(titleStyle, subTitleStyle)),
           sliverDivider,

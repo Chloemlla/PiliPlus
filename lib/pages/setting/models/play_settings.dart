@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:pili_plus/common/widgets/custom_icon.dart';
 import 'package:pili_plus/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pili_plus/models/common/audio_normalization.dart';
+import 'package:pili_plus/models/common/dm_chart_source.dart';
 import 'package:pili_plus/models/common/super_chat_type.dart';
 import 'package:pili_plus/models/common/super_resolution_type.dart';
 import 'package:pili_plus/models/common/video/subtitle_pref_type.dart';
@@ -139,12 +140,22 @@ List<SettingsModel> get playSettings => [
     setKey: SettingBoxKey.showSeekPreview,
     defaultVal: true,
   ),
-  const SwitchModel(
-    title: '显示高能进度条',
-    subtitle: '高能进度条反应了在时域上，单位时间内弹幕发送量的变化趋势',
-    leading: Icon(Icons.show_chart),
-    setKey: SettingBoxKey.showDmChart,
-    defaultVal: false,
+  PopupModel(
+    title: '高能进度条数据来源',
+    leading: const Icon(Icons.show_chart),
+    value: () => Pref.dmChartSource,
+    items: DmChartSource.values,
+    onSelected: (value, setState) {
+      // 同步旧布尔开关，保证降级到旧版本时语义一致
+      Pref.setSetting(
+        SettingBoxKey.showDmChart,
+        value != DmChartSource.disabled,
+      );
+      Pref.setSetting(
+        SettingBoxKey.dmChartSource,
+        value.index,
+      ).whenComplete(setState);
+    },
   ),
   const SwitchModel(
     title: '启用双指缩小视频',

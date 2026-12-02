@@ -6,6 +6,7 @@ import 'package:pili_plus/common/widgets/pair.dart';
 import 'package:pili_plus/http/constants.dart';
 import 'package:pili_plus/models/common/bar_hide_type.dart';
 import 'package:pili_plus/models/common/dynamic/dynamic_badge_mode.dart';
+import 'package:pili_plus/models/common/dm_chart_source.dart';
 import 'package:pili_plus/models/common/dynamic/dynamics_type.dart';
 import 'package:pili_plus/models/common/dynamic/up_panel_position.dart';
 import 'package:pili_plus/models/common/follow_order_type.dart';
@@ -75,6 +76,9 @@ abstract final class Pref {
     LocalCacheKey.danmakuFilterRules,
     defaultValue: RuleFilter.empty(),
   );
+
+  static set danmakuFilterRule(RuleFilter value) =>
+      _localCache.put(LocalCacheKey.danmakuFilterRules, value);
 
   static void setBlackMid(int mid) => _localCache.put(
     LocalCacheKey.blackMids,
@@ -419,6 +423,12 @@ abstract final class Pref {
   static bool get blockToast =>
       _setting.get(SettingBoxKey.blockToast, defaultValue: true);
 
+  /// 手动拖动进度进入片段中间时也自动跳过；默认关闭，只在自然播放进入时跳过。
+  static bool get blockSkipWhenSeekIntoSegment => _setting.get(
+    SettingBoxKey.blockSkipWhenSeekIntoSegment,
+    defaultValue: false,
+  );
+
   static String get blockServer => _setting.get(
     SettingBoxKey.blockServer,
     defaultValue: HttpString.sponsorBlockBaseUrl,
@@ -685,6 +695,19 @@ abstract final class Pref {
 
   static bool get showDmChart =>
       _setting.get(SettingBoxKey.showDmChart, defaultValue: false);
+
+  /// 高能进度条数据来源；兼容旧的布尔开关 `showDmChart`。
+  static DmChartSource get dmChartSource {
+    final index = _setting.get(SettingBoxKey.dmChartSource);
+    if (index is int &&
+        index >= 0 &&
+        index < DmChartSource.values.length) {
+      return DmChartSource.values[index];
+    }
+    return showDmChart
+        ? DmChartSource.officialFirst
+        : DmChartSource.disabled;
+  }
 
   static bool get enableCommAntifraud =>
       _setting.get(SettingBoxKey.enableCommAntifraud, defaultValue: false);

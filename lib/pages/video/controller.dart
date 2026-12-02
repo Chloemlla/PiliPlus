@@ -23,6 +23,7 @@ import 'package:pili_plus/models/common/sponsor_block/action_type.dart';
 import 'package:pili_plus/models/common/sponsor_block/post_segment_model.dart';
 import 'package:pili_plus/models/common/sponsor_block/segment_model.dart';
 import 'package:pili_plus/models/common/sponsor_block/segment_type.dart';
+import 'package:pili_plus/models/common/dm_chart_source.dart';
 import 'package:pili_plus/models/common/video/base_quality.dart';
 import 'package:pili_plus/models/common/video/source_type.dart';
 import 'package:pili_plus/models/common/video/video_decode_type.dart';
@@ -55,6 +56,7 @@ import 'package:pili_plus/plugin/pl_player/models/play_status.dart';
 import 'package:pili_plus/services/download/download_service.dart';
 import 'package:pili_plus/utils/accounts.dart';
 import 'package:pili_plus/utils/connectivity_utils.dart';
+import 'package:pili_plus/utils/danmaku_density_trend.dart';
 import 'package:pili_plus/utils/extension/nested_scroll_ext.dart';
 import 'package:pili_plus/utils/extension/num_ext.dart';
 import 'package:pili_plus/utils/page_utils.dart';
@@ -860,7 +862,8 @@ class VideoDetailController extends GetxController
         _queryPlayInfo();
       }
 
-      if (plPlayerController.showDmChart && dmTrend.value == null) {
+      if (Pref.dmChartSource != DmChartSource.disabled &&
+          dmTrend.value == null) {
         _getDmTrend();
       }
     }
@@ -1546,9 +1549,8 @@ class VideoDetailController extends GetxController
       currLang.value = null;
 
       // dm trend
-      if (plPlayerController.showDmChart) {
-        dmTrend.value = null;
-      }
+      _dmTrendTaskId++;
+      dmTrend.value = null;
 
       // interactive video
       if (!isStein) {
@@ -1563,8 +1565,54 @@ class VideoDetailController extends GetxController
       Rx<LoadingState<List<double>>?>(null);
   late final RxBool showDmTrendChart = true.obs;
 
+  /// 高能进度条任务代次：切集/切视频后旧请求的结果不再落地。
+  int _dmTrendTaskId = 0;
+
   Future<void> _getDmTrend() async {
+    final source = Pref.dmChartSource;
+    if (source == DmChartSource.disabled) {
+      dmTrend.value = null;
+      return;
+    }
+    if (isFileSource) {
+      dmTrend.value = null;
+      return;
+    }
+    final taskId = ++_dmTrendTaskId;
+    bool cancelled() => taskId != _dmTrendTaskId || isClosed;
+
     dmTrend.value = LoadingState<List<double>>.loading();
+
+    if (source.enableOfficial) {
+      final official = await _tryGetOfficialDmTrend();
+      if (cancelled()) return;
+      if (official != null && official.isNotEmpty) {
+        dmTrend.value = Success(official);
+        return;
+      }
+      if (!source.enableLocalDensity) {
+        dmTrend.value = const Error(null);
+        return;
+      }
+    }
+
+    final durationMs = data.timeLength;
+    if (durationMs == null || durationMs <= 0) {
+      dmTrend.value = const Error(null);
+      return;
+    }
+    final local = await DanmakuDensityTrend.build(
+      cid: cid.value,
+      durationMs: durationMs,
+      shouldCancel: cancelled,
+    );
+    if (cancelled()) return;
+    dmTrend.value = local == null ? const Error(null) : Success(local);
+  }
+
+  /// B 站官方高能进度条数据；接口失败或没有数据时返回 null，
+  /// 由调用方决定是否回退到本地弹幕密度。
+  Future<List<double>?> _tryGetOfficialDmTrend() async {
     try {
       final res = await Request().get(
         'https://bvc.bilivideo.com/pbp/data',
@@ -1588,17 +1636,15 @@ class VideoDetailController extends GetxController
       } catch (_) {
         json = res.data;
       }
-      final data = PbpData.fromJson(json);
-      final stepSec = data.stepSec ?? 0;
-      if (stepSec != 0 && data.events?.eDefault?.isNotEmpty == true) {
-        dmTrend.value = Success(data.events!.eDefault!);
-        return;
+      final trend = PbpData.fromJson(json);
+      final stepSec = trend.stepSec ?? 0;
+      if (stepSec != 0 && trend.events?.eDefault?.isNotEmpty == true) {
+        return trend.events!.eDefault;
       }
-      dmTrend.value = const Error(null);
     } catch (e) {
-      dmTrend.value = const Error(null);
-      if (kDebugMode) debugPrint('_getDmTrend: $e');
+      if (kDebugMode) debugPrint('_getDmTrend official: $e');
     }
+    return null;
   }
 
   void showNoteList(BuildContext context) {

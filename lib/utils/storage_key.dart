@@ -148,6 +148,7 @@ abstract final class SettingBoxKey {
       enableLivePhoto = 'enableLivePhoto',
       showSeekPreview = 'showSeekPreview',
       showDmChart = 'showDmChart',
+      dmChartSource = 'dmChartSource',
       enableCommAntifraud = 'enableCommAntifraud',
       biliSendCommAntifraud = 'biliSendCommAntifraud',
       enableCreateDynAntifraud = 'enableCreateDynAntifraud',
@@ -252,6 +253,7 @@ abstract final class SettingBoxKey {
       blockColor = 'blockColor',
       blockUserID = 'blockUserID',
       blockToast = 'blockToast',
+      blockSkipWhenSeekIntoSegment = 'blockSkipWhenSeekIntoSegment',
       blockServer = 'blockServer',
       blockTrack = 'blockTrack';
 
