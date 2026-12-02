@@ -4,9 +4,11 @@ import 'package:pili_plus/models/dynamics/result.dart'
     show DynamicsDataModel, ItemModulesModel;
 import 'package:pili_plus/pages/main/controller.dart';
 import 'package:pili_plus/pages/setting/models/model.dart';
+import 'package:pili_plus/utils/global_data.dart';
 import 'package:pili_plus/utils/storage.dart';
 import 'package:pili_plus/utils/storage_key.dart';
 import 'package:pili_plus/utils/storage_pref.dart';
+import 'package:pili_plus/utils/user_whitelist.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -54,6 +56,47 @@ List<SettingsModel> get dynSettings => [
     setKey: SettingBoxKey.antiGoodsDyn,
     defaultVal: false,
     onChanged: (value) => DynamicsDataModel.antiGoodsDyn = value,
+  ),
+  SwitchModel(
+    title: '屏蔽无权查看的动态',
+    subtitle: '过滤当前账号无权查看的受限动态，如充电专属动态',
+    leading: const Icon(Icons.visibility_off_outlined),
+    setKey: SettingBoxKey.removeBlockedDyn,
+    defaultVal: false,
+    onChanged: (value) => DynamicsDataModel.removeBlockedDyn = value,
+  ),
+  SwitchModel(
+    title: '屏蔽充电专属视频动态',
+    subtitle: '过滤仅充电可看的视频动态',
+    leading: const Icon(Icons.video_library_outlined),
+    setKey: SettingBoxKey.removeOnlyFansVideoDyn,
+    defaultVal: false,
+    onChanged: (value) => DynamicsDataModel.removeOnlyFansVideoDyn = value,
+  ),
+  getListUidWithNameModel(
+    title: '动态屏蔽用户',
+    emptySubtitle: '点击添加要屏蔽的用户',
+    countSubtitleBuilder: (count) => '已屏蔽 $count 个用户',
+    getUidsMap: () {
+      return {
+        for (final mid in Pref.dynamicsBlockedMids) mid: 'UID:$mid',
+      };
+    },
+    setUidsMap: (map) {
+      final uids = map.keys.toSet();
+      Pref.dynamicsBlockedMids = uids;
+      DynamicsDataModel.dynamicsBlockedMids = uids;
+    },
+    onUpdate: () {},
+  ),
+  getListUidWithNameModel(
+    title: '动态白名单用户',
+    leading: const Icon(Icons.person_add_alt_1_outlined),
+    emptySubtitle: '点击添加白名单用户',
+    countSubtitleBuilder: (count) => '已加入白名单 $count 个用户',
+    getUidsMap: () => Pref.whitelistMids,
+    setUidsMap: UserWhitelist.save,
+    onUpdate: () {},
   ),
   const SwitchModel(
     title: '动态/专栏详情页展示底部操作栏',

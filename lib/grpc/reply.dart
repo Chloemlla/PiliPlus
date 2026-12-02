@@ -6,6 +6,7 @@ import 'package:pili_plus/grpc/url.dart';
 import 'package:pili_plus/http/loading_state.dart';
 import 'package:pili_plus/utils/global_data.dart';
 import 'package:pili_plus/utils/storage_pref.dart';
+import 'package:pili_plus/utils/user_whitelist.dart';
 import 'package:fixnum/fixnum.dart';
 
 abstract final class ReplyGrpc {
@@ -14,6 +15,15 @@ abstract final class ReplyGrpc {
   static var blockReplyAtCount = Pref.blockReplyAtCount;
   static List<RegExp> replyRegExp = Pref.compileBanWord(Pref.banWordForReply);
   static bool enableFilter = replyRegExp.isNotEmpty;
+  static int replyMinLevel = Pref.replyMinLevel;
+  static bool keepUpLikeReply = Pref.keepUpLikeReply;
+  static bool keepUpReplyReply = Pref.keepUpReplyReply;
+  static bool keepUpTopReply = Pref.keepUpTopReply;
+  static Set<int> replyBlockedMids = Pref.replyBlockedMids;
+
+  /// 当前视频/动态的 UP mid，由评论控制器从 SubjectControl 写入，
+  /// 用于「保留 UP 主自己的评论」判定。
+  static int? upMid;
 
   // static Future replyInfo({required int rpid}) {
   //   return _request(
@@ -94,12 +104,28 @@ abstract final class ReplyGrpc {
   }
 
   static bool needRemoveGrpc(ReplyInfo reply) {
-    return GlobalData().blackMids.contains(reply.mid.toInt()) ||
-        _blockReplyAtCount(reply) ||
-        _blockAtOnlyReply(reply) ||
-        (antiGoodsReply && _needRemoveGoodGrpc(reply)) ||
-        (enableFilter &&
-            replyRegExp.any((re) => re.hasMatch(reply.content.message)));
+    final mid = reply.mid.toInt();
+    // 过滤器内的屏蔽用户优先于白名单
+    if (replyBlockedMids.isNotEmpty && replyBlockedMids.contains(mid)) {
+      return true;
+    }
+    // 共享白名单优先于一切屏蔽规则
+    if (UserWhitelist.contains(mid)) return false;
+    if (GlobalData().blackMids.contains(mid)) return true;
+    if (_blockReplyAtCount(reply)) return true;
+    if (_blockAtOnlyReply(reply)) return true;
+    if (antiGoodsReply && _needRemoveGoodGrpc(reply)) return true;
+    final control = reply.replyControl;
+    // UP 主豁免（黑名单与带货屏蔽仍然生效）
+    if (upMid != null && mid == upMid) return false;
+    if (keepUpTopReply && control.isUpTop) return false;
+    if (keepUpLikeReply && control.upLike) return false;
+    if (keepUpReplyReply && control.upReply) return false;
+    if (replyMinLevel > 0 && reply.member.level.toInt() < replyMinLevel) {
+      return true;
+    }
+    return enableFilter &&
+        replyRegExp.any((re) => re.hasMatch(reply.content.message));
   }
 
   static Future<LoadingState<MainListReply>> mainList({

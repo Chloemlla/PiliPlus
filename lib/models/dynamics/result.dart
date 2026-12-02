@@ -7,6 +7,7 @@ import 'package:pili_plus/models/model_avatar.dart';
 import 'package:pili_plus/models/model_owner.dart';
 import 'package:pili_plus/models_new/live/live_feed_index/watched_show.dart';
 import 'package:pili_plus/utils/extension/iterable_ext.dart';
+import 'package:pili_plus/utils/global_data.dart';
 import 'package:pili_plus/utils/parse_bool.dart';
 import 'package:pili_plus/utils/parse_int.dart';
 import 'package:pili_plus/utils/parse_string.dart';
@@ -43,6 +44,9 @@ class DynamicsDataModel {
   static bool enableFilter = banWordForDyn.isNotEmpty;
 
   static bool antiGoodsDyn = Pref.antiGoodsDyn;
+  static bool removeBlockedDyn = Pref.removeBlockedDyn;
+  static bool removeOnlyFansVideoDyn = Pref.removeOnlyFansVideoDyn;
+  static Set<int> dynamicsBlockedMids = Pref.dynamicsBlockedMids;
 
   DynamicsDataModel.fromJson(
     Map<String, dynamic> json, {
@@ -56,8 +60,29 @@ class DynamicsDataModel {
       items = <DynamicItemModel>[];
       late final filterBan =
           type != DynamicsTabType.up && tempBannedList?.isNotEmpty == true;
+      late final filterBlockedUsers =
+          type != DynamicsTabType.up && dynamicsBlockedMids.isNotEmpty;
+      final whitelistMids = GlobalData().whitelistMids;
       for (final e in list) {
         DynamicItemModel item = DynamicItemModel.fromJson(e);
+        if (filterBlockedUsers &&
+            dynamicsBlockedMids.contains(item.modules.moduleAuthor?.mid)) {
+          continue;
+        }
+        if (whitelistMids.containsKey(item.modules.moduleAuthor?.mid)) {
+          items!.add(item);
+          continue;
+        }
+        if (removeBlockedDyn &&
+            (item.hasNoPrivilegeDynamic ||
+                (item.orig?.hasNoPrivilegeDynamic ?? false))) {
+          continue;
+        }
+        if (removeOnlyFansVideoDyn &&
+            (item.hasOnlyFansVideoBadge ||
+                (item.orig?.hasOnlyFansVideoBadge ?? false))) {
+          continue;
+        }
         if (antiGoodsDyn &&
             (item.orig?.modules.moduleDynamic?.additional?.type ==
                     'ADDITIONAL_TYPE_GOODS' ||
@@ -121,6 +146,18 @@ class DynamicItemModel {
     type = json['type'];
     visible = json['visible'];
   }
+
+  /// 充电专属动态且当前账号无权查看（被折叠成 MAJOR_TYPE_BLOCKED）。
+  bool get hasNoPrivilegeDynamic =>
+      (basic?.isOnlyFans ?? false) &&
+      modules.moduleDynamic?.major?.type == 'MAJOR_TYPE_BLOCKED' &&
+      modules.moduleDynamic?.major?.blocked != null;
+
+  /// 充电专属视频动态。
+  bool get hasOnlyFansVideoBadge =>
+      (basic?.isOnlyFans ?? false) &&
+      type == 'DYNAMIC_TYPE_AV' &&
+      modules.moduleDynamic?.major?.archive?.badge?.text == '充电专属';
 
   DynamicItemModel.fromOpusJson(Map<String, dynamic> json) {
     if (json['item']?['basic'] != null) {
@@ -445,7 +482,10 @@ class Basic {
     return null;
   }
 
+  bool? isOnlyFans;
+
   Basic.fromJson(Map<String, dynamic> json) {
+    isOnlyFans = json['is_only_fans'] as bool? ?? json['isOnlyFans'] as bool?;
     commentIdStr = json['comment_id_str'];
     commentType = safeToInt(json['comment_type']);
     ridStr = json['rid_str'];

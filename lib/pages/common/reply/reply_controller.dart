@@ -191,6 +191,8 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
   void handleSubjectControl(SubjectControl control) {
     subjectControl = control;
     upMid = control.upMid;
+    // 供 ReplyGrpc 判定「保留 UP 主自己的评论」
+    ReplyGrpc.upMid = control.upMid.toInt();
   }
 
   @override
@@ -371,6 +373,7 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
   @override
   void onClose() {
     savedReplies.clear();
+    ReplyGrpc.upMid = null;
     super.onClose();
   }
 }

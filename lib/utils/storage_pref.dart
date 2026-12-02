@@ -120,6 +120,24 @@ abstract final class Pref {
   static set whitelistMids(Map<int, String> value) =>
       _localCache.put(LocalCacheKey.whitelistMids, value);
 
+  /// 动态流屏蔽用户（仅动态流生效，与全局黑名单分开）。
+  static Set<int> get dynamicsBlockedMids => _localCache.get(
+    LocalCacheKey.dynamicsBlockedMids,
+    defaultValue: <int>{},
+  );
+
+  static set dynamicsBlockedMids(Set<int> value) =>
+      _localCache.put(LocalCacheKey.dynamicsBlockedMids, value);
+
+  /// 评论屏蔽用户（仅评论生效）。
+  static Set<int> get replyBlockedMids => _localCache.get(
+    LocalCacheKey.replyBlockedMids,
+    defaultValue: <int>{},
+  );
+
+  static set replyBlockedMids(Set<int> value) =>
+      _localCache.put(LocalCacheKey.replyBlockedMids, value);
+
   /// 供设置模型写入任意配置值，避免页面层直接操作设置盒子
   /// （`tool/check_import_boundaries.py` 限制页面新增裸写）。
   static Future<void> setSetting(String key, Object? value) =>
@@ -937,6 +955,27 @@ abstract final class Pref {
 
   static bool get showRcmdReason =>
       _setting.get(SettingBoxKey.showRcmdReason, defaultValue: true);
+
+  static bool get removeBlockedDyn =>
+      _setting.get(SettingBoxKey.removeBlockedDyn, defaultValue: false);
+
+  static bool get removeOnlyFansVideoDyn => _setting.get(
+    SettingBoxKey.removeOnlyFansVideoDyn,
+    defaultValue: false,
+  );
+
+  /// 评论过滤：低于该等级的用户评论被隐藏，0 表示不过滤。
+  static int get replyMinLevel =>
+      _setting.get(SettingBoxKey.replyMinLevel, defaultValue: 0);
+
+  static bool get keepUpLikeReply =>
+      _setting.get(SettingBoxKey.keepUpLikeReply, defaultValue: false);
+
+  static bool get keepUpReplyReply =>
+      _setting.get(SettingBoxKey.keepUpReplyReply, defaultValue: false);
+
+  static bool get keepUpTopReply =>
+      _setting.get(SettingBoxKey.keepUpTopReply, defaultValue: false);
 
   static bool get autoOpenClipboardVideoLink => _setting.get(
     SettingBoxKey.autoOpenClipboardVideoLink,

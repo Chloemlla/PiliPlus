@@ -9,6 +9,7 @@ import 'package:pili_plus/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:pili_plus/utils/storage.dart';
 import 'package:pili_plus/utils/storage_key.dart';
 import 'package:pili_plus/utils/storage_pref.dart';
+import 'package:pili_plus/utils/user_whitelist.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -88,6 +89,22 @@ List<SettingsModel> get replySettings => [
     setKey: SettingBoxKey.filterIntro,
     defaultVal: false,
   ),
+  SwitchModel(
+    title: '保留 UP 主觉得很赞的评论',
+    subtitle: '保留 UP 主点赞的评论；黑名单与带货屏蔽仍会生效',
+    leading: const Icon(Icons.thumb_up_outlined),
+    setKey: SettingBoxKey.keepUpLikeReply,
+    defaultVal: false,
+    onChanged: (value) => ReplyGrpc.keepUpLikeReply = value,
+  ),
+  SwitchModel(
+    title: '保留 UP 主参与回复的评论',
+    subtitle: '保留 UP 主回复过的评论；黑名单与带货屏蔽仍会生效',
+    leading: const Icon(Icons.mark_chat_read_outlined),
+    setKey: SettingBoxKey.keepUpReplyReply,
+    defaultVal: false,
+    onChanged: (value) => ReplyGrpc.keepUpReplyReply = value,
+  ),
   getListBanWordModel(
     title: '评论关键词过滤',
     key: SettingBoxKey.banWordForReply,
@@ -95,6 +112,38 @@ List<SettingsModel> get replySettings => [
       ReplyGrpc.replyRegExp = value;
       ReplyGrpc.enableFilter = value.isNotEmpty;
     },
+  ),
+  getListUidWithNameModel(
+    title: '评论屏蔽用户',
+    emptySubtitle: '点击添加要屏蔽的用户',
+    countSubtitleBuilder: (count) => '已屏蔽 $count 个用户',
+    getUidsMap: () {
+      return {
+        for (final mid in Pref.replyBlockedMids) mid: 'UID:$mid',
+      };
+    },
+    setUidsMap: (map) {
+      final uids = map.keys.toSet();
+      Pref.replyBlockedMids = uids;
+      ReplyGrpc.replyBlockedMids = uids;
+    },
+    onUpdate: () {},
+  ),
+  getListUidWithNameModel(
+    title: '评论白名单用户',
+    leading: const Icon(Icons.person_add_alt_1_outlined),
+    emptySubtitle: '点击添加白名单用户',
+    countSubtitleBuilder: (count) => '已加入白名单 $count 个用户',
+    getUidsMap: () => Pref.whitelistMids,
+    setUidsMap: UserWhitelist.save,
+    onUpdate: () {},
+  ),
+  getVideoFilterSelectModel(
+    title: '屏蔽低等级评论',
+    key: SettingBoxKey.replyMinLevel,
+    values: [0, 1, 2, 3, 4, 5, 6],
+    onChanged: (value) => ReplyGrpc.replyMinLevel = value,
+    filterScope: '评论区',
   ),
   NormalModel(
     title: '线程式评论折叠阈值',
