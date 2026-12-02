@@ -31,10 +31,10 @@
 | B12 | 首页 App 推荐卡片「充电专属」角标 | 缺失 | B2 |
 | B13 | 「显示视频推荐理由」开关 | 缺失（卡片固定显示） | B2 |
 | B14 | 投币页显示当日经验/上限 | 缺失（接口 `/x/web-interface/coin/today/exp` 已有参考） | B5 |
-| B15 | 直播间粉丝勋章佩戴面板 | 部分（`wearFansMedal` API 已有） | B6 |
-| B16 | 直播间 DLNA 投屏 + HLS 优先 | 缺失 | B6 |
-| B17 | 直播 SC 卡片显示发送时间 | 缺失 | B6 |
-| B18 | 直播小窗底部控制栏 | 缺失 | B6 |
+| B15 | 直播间粉丝勋章佩戴面板 | 部分（API/列表/页面已有，缺 MD3E 面板与房间维度） | B6 |
+| B16 | 直播间 DLNA 投屏 + HLS 优先 | 部分（DLNA 页面已有，缺直播入口与 HLS 选择） | B6 |
+| B17 | 直播 SC 卡片显示发送时间 | 部分（聊天流内嵌卡已显示，缺独立面板/全屏） | B6 |
+| B18 | 直播小窗底部控制栏 | 部分（小窗底栏已有播控，缺刷新/弹幕） | B6 |
 | B19 | Windows SMTC | 缺失（Linux MPRIS 已有） | B7 |
 | B20 | Linux MPRIS | **已有**（`audio_service_mpris`） | — |
 | B21 | 音频焦点处理重构 | 部分（66 行旧实现） | B7 |
@@ -373,42 +373,63 @@
 
 ## 6. B6 直播增强（B15/B16/B17/B18）
 
-### 6.1 粉丝勋章佩戴面板（B15）
+### 6.1 粉丝勋章佩戴面板（B15）— 基础已有，缺交互形态
 
-- 现状：`LibHttp.wearFansMedal` 已存在（`lib/http/live.dart:928-940`）；
-  输入面板 `lib/pages/live_room/send_danmaku/view.dart`（206 行）无勋章按钮；
-  无勋章列表页。
-- 参考：PiliNara `lib/pages/live_room/fans_medal/view.dart`（421 行，分页、佩戴/取消、MD3E 底部面板）。
-- 改动：新增勋章面板页、输入面板按钮与路由；列表接口若本仓 `lib/http/live.dart` 已有则复用，
-  否则按 PiliNara 的接口路径补（需在真实账号下验证）。
-- 判据：面板可分页加载、佩戴状态与直播间一致；取消佩戴即时生效；CI 全绿。
+- 现状（比初稿判断多）：
+  - 接口齐全：`lib/http/live.dart:888-986`（`fansMedalPanel`、`userMedalInfo`、
+    `wearFansMedal`、`takeOffFansMedal`、`delFansMedal`）；模型
+    `lib/models_new/live/live_fans_medal/*`。
+  - 分页控制器 `lib/pages/fans_medal/controller.dart:10-110`；整页
+    `lib/pages/fans_medal/view.dart`；路由 `/fansMedal`（`lib/router/app_pages.dart:212`）。
+  - 输入面板按钮已存在：`lib/pages/live_room/send_danmaku/view.dart:113`；
+    底栏按钮 `lib/pages/live_room/view.dart:895`；列表/佩戴逻辑
+    `lib/pages/live_room/medal/medal_mixin.dart:59-209`（当前是固定 380×420 的 AlertDialog）。
+  - 自动佩戴开关已有：`storage_key.dart:206`、`storage_pref.dart:1307-1308`、
+    `play_settings.dart:280-285`。
+- 缺口：① 不是 MD3E 底部面板（无拖拽手柄/滚动托管）；② 分页靠最后一项 build 触发，
+  无 footer 与 `hasMore` 判断；③ `fansMedalPanel` 未传 `room_id/target_id`（
+  `fans_medal/controller.dart:61-62`）；④ 两个入口（发送面板/底栏）行为不一致；
+  ⑤ 控制器无 tag，多直播间并存时分页串状态（`block.dart:8`）。
+- 改动：把勋章列表重构成内嵌 bottom panel（`PanelType.medal`，
+  `lib/models/common/publish_panel_type.dart`、`lib/pages/common/publish/common_publish_page.dart:155-187`），
+  改用 `ScrollController` 触底加载并消费 `hasMore`；控制器按 room/tag 隔离；
+  底栏与发送面板共用同一面板。MD3E 形状依赖已有 `material_new_shapes`，无需新依赖。
+- 判据：面板可拖拽、分页正确、佩戴/取消即时生效且两入口一致；CI 全绿。
 
 ### 6.2 直播间 DLNA 投屏 + HLS 优先（B16）
 
-- 现状：视频页投屏链路存在（`lib/utils/dlna_utils.dart` 只做旧地址兼容），直播页无投屏入口；
-  直播地址选择在 `lib/pages/live_room/controller.dart`。
-- 参考：PiliNara `lib/pages/live_room/widgets/header_control.dart:200-310`（投屏入口/设备选择）、
-  `lib/pages/live_room/controller.dart:508-510`（投屏时优先 HLS、排除 AV1）。
-- 改动：复用现有 DLNA 服务；直播取流时按投屏状态选择 `hls` 流并剔除 AV1；
-  header 增加投屏按钮与设备面板。
-- 判据：投屏成功后电视可播放；无 HLS 时回退原流并提示；CI 全绿（无需真机，静态+CI）。
+- 现状：DLNA 能力已有（`dlna_dart` 依赖、`lib/pages/dlna/view.dart:15-160`、
+  路由 `/dlna`、Android 局域网权限），视频页投屏链路
+  `lib/pages/video/controller.dart:1818-1856`；直播页无投屏入口。
+  直播取流 `lib/http/live.dart:84-113`（`protocol=0,1`、`format=0,1,2`、`codec=0,1,2`），
+  选流 `lib/pages/live_room/controller.dart:224-273`，URL 拼接
+  `lib/utils/video_utils.dart:107-109`（会套用用户自定义 CDN，投屏时应绕过）。
+- 改动：`LiveRoomController` 增加 `getLiveCastUrl()`：优先 `http_hls` + `ts`/`fmp4`
+  + `avc`（排除 AV1），用 `urlInfo` 原始 host 拼接；无 HLS 回退当前流并提示。
+  header 增加投屏按钮，`Get.toNamed('/dlna', parameters: {'url','title'})` 复用现有页面。
+- 判据：投屏成功后电视可播；无 HLS 回退并提示；CI 全绿（真机投屏为人工项）。
 
-### 6.3 SC 显示发送时间（B17）
+### 6.3 直播 SC 显示发送时间（B17）
 
-- 参考：PiliNara `lib/models/common/super_chat_time_type.dart`（枚举）、
-  `lib/pages/live_room/widgets/chat_panel.dart:146`、`lib/utils/storage_pref.dart:1634+`。
-- 本仓：直播 SC 卡片组件在 `lib/pages/live_room/widgets/` 下（实现时定位）；
-  无时间显示与设置项。
-- 改动：枚举 + 设置项 + SC 卡片追加时间（按枚举：持久时间/发送时间/相对时间）。
-- 判据：开关生效、切换类型即时刷新；CI 全绿。
+- 现状：聊天流内嵌 SC 卡已显示发送时间（`lib/pages/live_room/widgets/chat_panel.dart:143-149`，
+  `persistentSC: true`）；独立 `SuperChatPanel` 与全屏 SC 卡走倒计时，不显示发送时间。
+  卡片实现 `lib/pages/live_room/superchat/superchat_card.dart:195-219`。
+- 改动：新增 `SuperChatTimeType` 枚举 + `SettingBoxKey.superChatTimeType` + 设置项
+  （`play_settings.dart:287-294` 旁），卡片价格行同时渲染发送时间与倒计时；
+  默认保持现有行为（持久时间/倒计时）。
+- 判据：三种类型切换即时生效；聊天流卡片不受影响；CI 全绿。
 
 ### 6.4 直播小窗底部控制栏（B18）
 
-- 参考：PiliNara `lib/common/widgets/pip_control_button.dart`、`lib/services/live_pip_overlay_service.dart`
-  （890 行）底部控制栏（播放/暂停、刷新、弹幕开关）。
-- 本仓：小窗服务在 `lib/services/`（实现时定位；Android 侧与桌面侧可能不同）。
-- 改动：小窗底部加控制栏，复用 `pip_control_button` 风格组件；卡死时提供“刷新/重开”按钮。
-- 判据：小窗内可暂停/继续/刷新；不影响全屏播放；CI 全绿。
+- 现状：应用内小窗已有底部栏（播放/暂停 + 进度条），
+  `lib/common/widgets/in_app_mini_player.dart:317-380`；Android 原生 PiP 已有刷新/弹幕动作
+  （`android/.../AndroidHelper.java:185-211`）；桌面 PiP 复用完整直播底栏。
+- 缺口：应用内小窗底栏没有刷新/重开；`InAppMiniPlayerEntry`（`:13-31`）不保存 `isLive`；
+  detached 控制器未注册媒体会话回调。
+- 改动：`InAppMiniPlayerEntry` 增加 `isLive` 与 `onRefresh`；直播入口
+  （`live_room/controller.dart:112-137`）传入“重新取签名地址并 setDataSource”的回调；
+  `_bottomBar` 按 `isLive` 增加刷新与弹幕开关。
+- 判据：小窗内可一键刷新恢复卡死直播、可开关弹幕；非直播小窗不显示直播按钮；CI 全绿。
 
 ---
 
@@ -416,28 +437,36 @@
 
 ### 7.1 Windows SMTC（B19）
 
-- 现状：`lib/services/audio_handler.dart:11-59` 只在非 Android 初始化 `audio_service`，
-  Linux 走 MPRIS；Windows 没有 `audio_service_win` 依赖，SMTC 不出现。
-- 参考：PiliNara `pubspec.yaml:49-53`（`audio_service_win` git 依赖）、
-  `lib/services/audio_handler.dart`（Windows 分支 + 封面 `.webp → .jpg` 处理）、
-  `lib/main.dart:151-171`（`setupServiceLocator` 调用链）。
-- 改动：新增依赖（注意：本地不 `pub get` 全量构建，锁文件由 CI 的
-  `pub get --enforce-lockfile` 校验；若锁定流程不允许，则改由 CI 工作流重生成并单独提交锁文件）；
-  `audio_handler` 按平台初始化；封面优先本地缓存、Windows 用 jpg。
-- 判据：Windows job 构建通过；真机验证 SMTC 出现且可控（CI 不能替代，标记人工验证）。
-- 风险：新增第三方 git 依赖可能拖慢/影响其他平台构建；先单独提交依赖 + 锁文件，
-  确认 Windows job 绿后再接功能。
+- 现状：Windows 上**完全没有**媒体控制：`main.dart:115-129` 的延迟初始化把 Windows
+  排除在 `setupServiceLocator()` 之外，`service_locator.dart` 因而没有 handler；
+  `audio_handler.dart:38-73` 无 Windows 分支；`windows/runner/` 无 SMTC 原生代码；
+  依赖里没有 `audio_service_win`。
+- 参考：PiliNara 用 `audio_service_win` git 依赖（`pubspec.yaml:49-53`）+ Windows 分支 +
+  封面 `.webp → .jpg`；其 CHANGELOG 还记录过“SMTC 从未启用：补调 setupServiceLocator”。
+- 改动（二选一，优先 A）：
+  - A. 引入 `audio_service_win`，放开 `main.dart` 的 Windows 初始化，
+    `audio_handler` 增加 Windows 分支；封面优先本地缓存并对 WebP 走 jpg 变体。
+  - B. 自写 `windows/runner/smtc_handler.{h,cpp}` + MethodChannel（镜像
+    `native_media_notification_service.dart` 的 updateMetadata/updatePlayback/stop）。
+- 依赖变更需单独提交依赖与锁文件，先确认 Windows job 能解析；再提交功能。
+- 判据：Windows job 构建通过；真机 SMTC 出现、可播放/暂停/切集/快退快进（人工项）；
+  封面显示正常；CI 其余平台不受影响。
 
 ### 7.2 音频焦点重构（B21）
 
-- 现状：`lib/services/audio_session.dart`（66 行）只处理 pause/duck，`unknown` 与 pause 合并；
-  播放/暂停入口分散（双击、底栏、键盘空格）。
-- 参考：PiliNara `lib/services/audio_session.dart`（115 行，区分平台、GAIN 豁免、统一播放入口）。
-- 改动：移植事件处理；播放/暂停统一走 `videoPlayerServiceHandler` 路径；
-  验证与竞品同时播放时 GAIN 不被暂停。
-- 判据：Android/iOS 中断与恢复行为符合平台语义；CI 全绿；真机人工验证。
-
----
+- 现状：`lib/services/audio_session.dart`（66 行）只处理 duck/pause/unknown；
+  无“与竞品同时播放”的 GAIN 豁免、无运行期重配置；`setActive` 调用点仅
+  `pl_player/controller.dart:1422,1434` 与 `audio/controller.dart:272-282`。
+  双击中间的重播路径直接 `videoPlayerController!.play()`（`controller.dart:1579`），
+  绕过底层 `play()`（不申请焦点）；小窗 detached 控制器未注册媒体会话回调。
+- 参考：PiliNara `lib/services/audio_session.dart`（115 行，平台区分、GAIN 豁免、
+  统一播放路径）。
+- 改动：移植事件处理与平台分支；新增“允许与其他应用同时播放”开关
+  （`storage_key.dart:51/71` 附近 + `play_settings.dart:399-407` 附近），
+  开关变化时重配置会话；`onDoubleTapCenter` 改走 `play()`；`stream.playing=false`
+  时区分外部暂停与播放器自停。
+- 判据：Android/iOS 中断恢复符合平台语义；竞品 GAIN 时本应用不被暂停（人工项）；
+  CI 全绿。
 
 ## 8. 明确挂起项
 
@@ -476,7 +505,7 @@
 | 批次 | 状态 | 提交 | CI | 备注 |
 |---|---|---|---|---|
 | 文档 | 进行中 | — | — | 本文件 |
-| B1 | 未开始 | — | — | |
+| B1 | 已推送，CI 待验 | `eae1767d5` | 运行中 | ListEditorDialog、逐行关键词、白名单存储 |
 | B2 | 未开始 | — | — | |
 | B3 | 未开始 | — | — | |
 | B4 | 未开始 | — | — | |
