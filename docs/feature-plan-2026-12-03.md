@@ -25,12 +25,12 @@
 | B6 | App+Web 推荐流合并模式 | 缺失 | B2 |
 | B7 | UP 主自定义备注（空间页/关注列表） | 缺失 | B5 |
 | B8 | 备注替换昵称（13 处名字位） | 缺失 | B5 |
-| B9 | 楼中楼评论默认排序独立设置 | **已有** | — |
+| B9 | 楼中楼评论默认排序独立设置 | 部分（设置已有；缺「未设置回退主楼」与树视图排序） | B3 |
 | B10 | 搜索本地关键词过滤（包含/排除） | 缺失 | B5 |
-| B11 | 搜索支持 b23.tv 短链跳转 | 部分（链接识别已有，搜索入口缺失） | B5 |
+| B11 | 搜索支持 b23.tv 短链跳转 | 部分（`routePushFromUrl` 已覆盖纯链接；缺分享文案里的短链抽取） | B5 |
 | B12 | 首页 App 推荐卡片「充电专属」角标 | 缺失 | B2 |
 | B13 | 「显示视频推荐理由」开关 | 缺失（卡片固定显示） | B2 |
-| B14 | 投币页显示当日经验/上限 | 缺失 | B5 |
+| B14 | 投币页显示当日经验/上限 | 缺失（接口 `/x/web-interface/coin/today/exp` 已有参考） | B5 |
 | B15 | 直播间粉丝勋章佩戴面板 | 部分（`wearFansMedal` API 已有） | B6 |
 | B16 | 直播间 DLNA 投屏 + HLS 优先 | 缺失 | B6 |
 | B17 | 直播 SC 卡片显示发送时间 | 缺失 | B6 |
@@ -290,7 +290,10 @@
   `lib/pages/member/controller.dart:165、232-240`（编辑保存）、
   `lib/pages/follow/widgets/follow_item.dart:85-103`、`lib/pages/member/widget/user_info_card.dart`。
 - 改动：
-  - 存储：`LocalCacheKey.remarkMids`、`Pref.remarkMids`、`GlobalData().remarkMids/remarkVersion`。
+  - 存储：`SettingBoxKey.upRemarks`（`Map<String,String>`，mid 转字符串键，随设置备份导出；
+    参照 `upIntroSkipDuration` 的 `storage_pref.dart:723-756` 范式）+ `Pref.upRemark(mid)` /
+    `Pref.setUpRemark(mid, remark)`（空串即删除）+ `GlobalData().remarkVersion` 作 Obx 订阅点。
+    页面禁止直接写 `GStorage.setting`（`tool/check_import_boundaries.py:189-216`），一律走 `Pref`。
   - 编辑入口：UP 空间页三点菜单/信息卡、关注列表条目长按或编辑按钮；空串保存即删除。
   - 显示：动态页/视频详情页作者名后追加 `（备注）`（PiliNara 同款）。
 - 判据：备注重启后仍在；清空即删除；不同 UP 互不影响；CI 全绿。
@@ -332,21 +335,39 @@
 
 ### 5.4 b23.tv 短链搜索跳转（B11）
 
-- 现状：`lib/utils/app_scheme.dart:538-580` 与 `lib/utils/clipboard_video_link_handler.dart:100-121`
-  已能识别 b23 并解析重定向；搜索页 `lib/pages/search_panel/video/controller.dart:38-51`
-  只处理 av/bv，无 b23 分支。
-- 改动：照 PiliNara `search_panel/video/controller.dart:18、58-72` 增加
-  `_b23Regex` + `UrlUtils.parseRedirectUrl` + `IdUtils.matchAvorBv` 分支；
-  复用现有 `PiliScheme.videoPush`。
+- 现状：搜索提交时已经先走 `PiliScheme.routePushFromUrl(text, selfHandle: true)`
+  （`lib/pages/search/controller.dart:190`），纯 `b23.tv/xxxxxxx` 链接**已经可用**；
+  缺口在“带分享文案的整段文本”（如“【标题】 https://b23.tv/xxxx”）会整段当关键词搜索，
+  因为没有先做链接抽取。参考实现：PiliNara `search_panel/video/controller.dart:18、58-72`
+  在搜索控制器里补 b23 分支。
+- 改动：在 `lib/pages/search/controller.dart:190` 前调用
+  `ClipboardVideoLinkHandler.extractVideoLink(text)`（`lib/utils/clipboard_video_link_handler.dart:87-128`
+  已有实现），抽到链接再交给 `routePushFromUrl`；失败回退原关键词搜索，且不写搜索历史。
+- 判据：纯链接与“文案+链接”两种输入都能直达视频；普通关键词不受影响；CI 全绿。
 - 判据：搜索框输入 `https://b23.tv/xxxxxxx` 直接进入对应视频；非法短链回退普通搜索；CI 全绿。
 
 ### 5.5 投币页经验（B14）
 
 - 参考：PiliNara `lib/pages/video/pay_coins/view.dart:420-460`
   （`_todayExp` + `经验值+N（今日M/50）`）。
-- 本仓：`lib/pages/video/pay_coins/view.dart` 无经验展示；需确认经验接口
-  （PiliNara 取数位置在实现时按源码定位，若接口为登录态私有接口则挂起并说明）。
+- 本仓：`lib/pages/video/pay_coins/view.dart` 无经验展示。参考实现用
+  `GET /x/web-interface/coin/today/exp`，响应 `data` 直接是今日已得经验（int），
+  上限按 50 秒/天常量展示（PiliNara `lib/http/user.dart:398-406`、`lib/http/api.dart:902`）。
 - 判据：投币前显示当日已得/上限；投币成功后数字刷新（若接口返回）；CI 全绿。
+
+### 5.6 楼中楼排序回退主楼（B9）
+
+- 现状：设置项已有（`lib/pages/setting/models/reply_settings.dart:129-137`，键
+  `reply2SortType`，`lib/utils/storage_key.dart:86-87`）；楼中楼控制器已读
+  `Pref.reply2SortType`（`lib/pages/video/reply_reply/controller.dart:59`）。
+  但 `Pref.reply2SortType` 缺省值硬编码为 `time`（`lib/utils/storage_pref.dart:925-929`），
+  未设置时**不会回退主楼**。
+- 改动：`Pref.reply2SortType` 在键缺失/越界时返回 `replySortType`；设置项改为
+  「跟随主楼 / 热门 / 时间」三选（选“跟随主楼”时删除该键）。
+  树视图目前固定按 `ctime` 升序（`lib/pages/video/reply_reply/tree.dart:74-78、258、275`），
+  需明确：选“热门”时保持服务端顺序，选“时间”时按 ctime；若产品接受“线程视图固定时间序”，
+  则在 UI 上禁用并注明（本文件先按前者实现）。
+- 判据：未设置时楼中楼跟随主楼；显式选择后独立生效；重启后保持；CI 全绿。
 
 ---
 
