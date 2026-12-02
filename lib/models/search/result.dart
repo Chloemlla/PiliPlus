@@ -9,6 +9,8 @@ import 'package:pili_plus/utils/em.dart';
 import 'package:pili_plus/utils/extension/iterable_ext.dart';
 import 'package:pili_plus/utils/global_data.dart';
 import 'package:pili_plus/utils/parse_int.dart';
+import 'package:pili_plus/utils/recommend_filter.dart';
+import 'package:pili_plus/utils/user_whitelist.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 
 abstract class SearchNumData<T> {
@@ -32,6 +34,12 @@ class SearchVideoData extends SearchNumData<SearchVideoItemModel> {
     list = (json['result'] as List?)
         ?.whereNotBlocked((e) => e['mid'])
         .map((e) => SearchVideoItemModel.fromJson(e))
+        .where(
+          (e) => !RecommendFilter.searchShouldRemove(
+            mid: e.owner.mid,
+            title: e.title,
+          ),
+        )
         .toList();
   }
 
@@ -49,11 +57,19 @@ class SearchVideoData extends SearchNumData<SearchVideoItemModel> {
             list = (item['data'] as List?)
                 ?.whereNotBlocked((e) => e['mid'])
                 .map((e) => SearchVideoItemModel.fromJson(e))
+                .where(
+                  (e) => !RecommendFilter.searchShouldRemove(
+                    mid: e.owner.mid,
+                    title: e.title,
+                  ),
+                )
                 .toList();
           case 'bili_user':
             if (item['data'] case List users when users.isNotEmpty) {
               for (final e in users) {
-                if (!GlobalData().blackMids.contains(e['mid'])) {
+                final mid = e['mid'];
+                if (UserWhitelist.contains(mid is int ? mid : null) ||
+                    !GlobalData().blackMids.contains(mid)) {
                   (searchUser ??= <SearchUser>[]).add(SearchUser.fromJson(e));
                 }
               }

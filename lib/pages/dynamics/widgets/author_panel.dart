@@ -26,6 +26,7 @@ import 'package:pili_plus/utils/page_utils.dart';
 import 'package:pili_plus/utils/request_utils.dart';
 import 'package:pili_plus/utils/share_utils.dart';
 import 'package:pili_plus/utils/storage_pref.dart';
+import 'package:pili_plus/utils/user_whitelist.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -368,6 +369,23 @@ class AuthorPanel extends StatelessWidget {
                     } catch (e) {
                       SmartDialog.showToast(e.toString());
                     }
+                  },
+                  minLeadingWidth: 0,
+                ),
+              if (moduleAuthor.mid case final int authorMid)
+                ListTile(
+                  title: Text(
+                    '加入白名单：${moduleAuthor.name}',
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  leading: const Icon(Icons.person_add_alt_1_outlined, size: 19),
+                  onTap: () {
+                    Get.back();
+                    UserWhitelist.add(
+                      mid: authorMid,
+                      name: moduleAuthor.name ?? '',
+                    );
+                    SmartDialog.showToast('已加入过滤白名单');
                   },
                   minLeadingWidth: 0,
                 ),

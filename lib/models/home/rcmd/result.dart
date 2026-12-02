@@ -45,6 +45,9 @@ class RcmdVideoItemAppModel extends BaseRcmdVideoItemModel {
       pgcBadge = json['cover_right_text'];
     }
 
+    final canPlayRaw = json['can_play'];
+    if (canPlayRaw is num) canPlay = canPlayRaw != 0;
+
     cardType = json['card_type'];
     threePoint = json['three_point_v2'] != null
         ? ThreePoint.fromJson(json['three_point_v2'])

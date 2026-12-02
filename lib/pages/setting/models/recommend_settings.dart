@@ -5,6 +5,7 @@ import 'package:pili_plus/pages/setting/models/model.dart';
 import 'package:pili_plus/pages/setting/widgets/select_dialog.dart';
 import 'package:pili_plus/utils/recommend_filter.dart';
 import 'package:pili_plus/utils/storage.dart';
+import 'package:pili_plus/utils/user_whitelist.dart';
 import 'package:pili_plus/utils/storage_key.dart';
 import 'package:pili_plus/utils/storage_pref.dart';
 import 'package:flutter/foundation.dart';
@@ -68,6 +69,15 @@ List<SettingsModel> get recommendSettings => [
     },
     banScope: '推荐、热门、分区、相关视频',
   ),
+  getListBanWordModel(
+    title: 'UP名称关键词过滤',
+    key: SettingBoxKey.banWordForRecommendUpName,
+    onChanged: (value) {
+      RecommendFilter.rcmdUpNameRegExp = value;
+      RecommendFilter.enableUpNameFilter = value.isNotEmpty;
+    },
+    banScope: '推荐、热门、分区、相关视频',
+  ),
   getBanWordModel(
     title: '分区关键词过滤',
     key: SettingBoxKey.banWordForZone,
@@ -102,11 +112,57 @@ List<SettingsModel> get recommendSettings => [
   ),
   SwitchModel(
     title: '过滤器也应用于详情页相关视频',
-    subtitle: '其它（如热门视频、搜索等）均不受过滤器影响，无法豁免相关视频中的已关注UP',
+    subtitle: '无法豁免相关视频中的已关注UP',
     leading: const Icon(Icons.explore_outlined),
     setKey: SettingBoxKey.applyFilterToRelatedVideos,
     defaultVal: true,
     onChanged: (value) => RecommendFilter.applyFilterToRelatedVideos = value,
+  ),
+  SwitchModel(
+    title: '过滤器也应用于热门视频',
+    subtitle: '在标题、分区、播放量、点赞率之外，额外按UP名称与时长过滤',
+    leading: const Icon(Icons.local_fire_department_outlined),
+    setKey: SettingBoxKey.applyFilterToHotVideos,
+    defaultVal: false,
+    onChanged: (value) {
+      RecommendFilter.applyFilterToHotVideos = value;
+    },
+  ),
+  SwitchModel(
+    title: '过滤器也应用于分区排行',
+    subtitle: '同上，作用于分区与排行榜视频',
+    leading: const Icon(Icons.leaderboard_outlined),
+    setKey: SettingBoxKey.applyFilterToRankVideos,
+    defaultVal: false,
+    onChanged: (value) {
+      RecommendFilter.applyFilterToRankVideos = value;
+    },
+  ),
+  SwitchModel(
+    title: '过滤器也应用于搜索结果',
+    subtitle: '搜索结果只按标题关键词与屏蔽用户过滤',
+    leading: const Icon(Icons.manage_search_outlined),
+    setKey: SettingBoxKey.applyFilterToSearch,
+    defaultVal: false,
+    onChanged: (value) {
+      RecommendFilter.applyFilterToSearch = value;
+    },
+  ),
+  SwitchModel(
+    title: '显示视频推荐理由',
+    subtitle: '关闭后首页卡片不再显示「已关注」等推荐原因',
+    leading: const Icon(Icons.label_outline),
+    setKey: SettingBoxKey.showRcmdReason,
+    defaultVal: true,
+  ),
+  getListUidWithNameModel(
+    title: '共享白名单用户',
+    leading: const Icon(Icons.person_add_alt_1_outlined),
+    emptySubtitle: '点击添加白名单用户',
+    countSubtitleBuilder: (count) => '已加入白名单 $count 个用户',
+    getUidsMap: () => Pref.whitelistMids,
+    setUidsMap: UserWhitelist.save,
+    onUpdate: () {},
   ),
 ];
 

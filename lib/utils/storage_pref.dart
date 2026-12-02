@@ -329,6 +329,11 @@ abstract final class Pref {
   static String get banWordForRecommend =>
       _setting.get(SettingBoxKey.banWordForRecommend, defaultValue: '');
 
+  static String get banWordForRecommendUpName => _setting.get(
+    SettingBoxKey.banWordForRecommendUpName,
+    defaultValue: '',
+  );
+
   static String get banWordForReply =>
       _setting.get(SettingBoxKey.banWordForReply, defaultValue: '');
 
@@ -914,6 +919,24 @@ abstract final class Pref {
     SettingBoxKey.applyFilterToRelatedVideos,
     defaultValue: true,
   );
+
+  static bool get applyFilterToHotVideos => _setting.get(
+    SettingBoxKey.applyFilterToHotVideos,
+    defaultValue: false,
+  );
+
+  static bool get applyFilterToRankVideos => _setting.get(
+    SettingBoxKey.applyFilterToRankVideos,
+    defaultValue: false,
+  );
+
+  static bool get applyFilterToSearch => _setting.get(
+    SettingBoxKey.applyFilterToSearch,
+    defaultValue: false,
+  );
+
+  static bool get showRcmdReason =>
+      _setting.get(SettingBoxKey.showRcmdReason, defaultValue: true);
 
   static bool get autoOpenClipboardVideoLink => _setting.get(
     SettingBoxKey.autoOpenClipboardVideoLink,

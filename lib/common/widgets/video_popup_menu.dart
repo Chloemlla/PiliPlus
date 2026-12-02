@@ -10,6 +10,7 @@ import 'package:pili_plus/pages/video/ai_conclusion/view.dart';
 import 'package:pili_plus/pages/video/introduction/ugc/controller.dart';
 import 'package:pili_plus/utils/accounts.dart';
 import 'package:pili_plus/utils/storage_pref.dart';
+import 'package:pili_plus/utils/user_whitelist.dart';
 import 'package:pili_plus/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -261,6 +262,18 @@ class VideoPopupMenu extends StatelessWidget {
                       }
                     },
                   ),
+                  if (videoItem.owner.mid case final int ownerMid)
+                    _VideoCustomAction(
+                      '加白：${videoItem.owner.name}',
+                      const Icon(Icons.verified_user_outlined, size: 16),
+                      () {
+                        UserWhitelist.add(
+                          mid: ownerMid,
+                          name: videoItem.owner.name ?? '',
+                        );
+                        SmartDialog.showToast('已加入过滤白名单');
+                      },
+                    ),
                   _VideoCustomAction(
                     '拉黑：${videoItem.owner.name}',
                     const Icon(MdiIcons.cancel, size: 16),

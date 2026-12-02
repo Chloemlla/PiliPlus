@@ -12,6 +12,7 @@ enum RcmdSource implements EnumWithLabel {
   app('App 端'),
   web('Web 端'),
   desktop('桌面端 / PC'),
+  mixed('App + Web 合并'),
   ;
 
   @override

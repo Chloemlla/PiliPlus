@@ -1,5 +1,7 @@
 import 'package:pili_plus/models/model_video.dart';
+import 'package:pili_plus/utils/global_data.dart';
 import 'package:pili_plus/utils/storage_pref.dart';
+import 'package:pili_plus/utils/user_whitelist.dart';
 
 abstract final class RecommendFilter {
   static int minDurationForRcmd = Pref.minDurationForRcmd;
@@ -7,13 +9,36 @@ abstract final class RecommendFilter {
   static int minLikeRatioForRecommend = Pref.minLikeRatioForRecommend;
   static bool exemptFilterForFollowed = Pref.exemptFilterForFollowed;
   static bool applyFilterToRelatedVideos = Pref.applyFilterToRelatedVideos;
+  static bool applyFilterToHotVideos = Pref.applyFilterToHotVideos;
+  static bool applyFilterToRankVideos = Pref.applyFilterToRankVideos;
+  static bool applyFilterToSearch = Pref.applyFilterToSearch;
+
   static List<RegExp> rcmdRegExp = Pref.compileBanWord(
     Pref.banWordForRecommend,
   );
   static bool enableFilter = rcmdRegExp.isNotEmpty;
+  static List<RegExp> rcmdUpNameRegExp = Pref.compileBanWord(
+    Pref.banWordForRecommendUpName,
+  );
+  static bool enableUpNameFilter = rcmdUpNameRegExp.isNotEmpty;
+
+  /// 共享白名单用户：任何推荐/动态/评论过滤都放行。
+  static bool isWhitelisted(int? mid) => UserWhitelist.contains(mid);
+
+  /// 本地黑名单用户。
+  static bool filterUser(int? mid) =>
+      mid != null && GlobalData().blackMids.contains(mid);
+
+  static bool filterUpName(String? name) =>
+      enableUpNameFilter &&
+      name != null &&
+      rcmdUpNameRegExp.any((re) => re.hasMatch(name));
 
   // (web/app)rcmd
   static bool filterWithExempt(BaseVideoItemModel videoItem) {
+    if (isWhitelisted(videoItem.owner.mid)) {
+      return false;
+    }
     //由于相关视频中没有已关注标签，只能视为非关注视频
     if (videoItem.isFollowed && exemptFilterForFollowed) {
       return false;
@@ -44,8 +69,20 @@ abstract final class RecommendFilter {
 
   /// related/[filterWithExempt]
   static bool filterAll(BaseVideoItemModel videoItem) {
+    final mid = videoItem.owner.mid;
+    if (filterUser(mid)) return true;
+    if (isWhitelisted(mid)) return false;
     return filterDuration(videoItem.duration) ||
         filterLikeRatio(videoItem.stat.like, videoItem.stat.view) ||
-        filterTitle(videoItem.title);
+        filterTitle(videoItem.title) ||
+        filterUpName(videoItem.owner.name);
+  }
+
+  /// 搜索结果只有标题与作者可用：仅过滤标题关键词与屏蔽用户。
+  static bool searchShouldRemove({int? mid, String? title}) {
+    if (!applyFilterToSearch) return false;
+    if (filterUser(mid)) return true;
+    if (isWhitelisted(mid)) return false;
+    return title != null && filterTitle(title);
   }
 }

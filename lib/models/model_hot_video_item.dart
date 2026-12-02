@@ -14,6 +14,7 @@ class HotVideoItemModel extends HorizontalVideoModel with MultiSelectData {
   int? state;
   String? firstFrame;
   String? pubLocation;
+  bool isCharging = false;
 
   HotVideoItemModel.fromJson(Map<String, dynamic> json) {
     aid = json["aid"];
@@ -40,6 +41,7 @@ class HotVideoItemModel extends HorizontalVideoModel with MultiSelectData {
     redirectUrl = json['redirect_url'];
     progress = json['progress'];
     if (json['charging_pay']?['level'] != null) {
+      isCharging = true;
       badge = '充电专属';
     } else if (json['rights']?['is_cooperation'] == 1) {
       badge = '合作';

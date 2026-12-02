@@ -15,6 +15,7 @@ import 'package:pili_plus/utils/extension/dimension_ext.dart';
 import 'package:pili_plus/utils/id_utils.dart';
 import 'package:pili_plus/utils/page_utils.dart';
 import 'package:pili_plus/utils/platform_utils.dart';
+import 'package:pili_plus/utils/storage_pref.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
@@ -123,6 +124,15 @@ class VideoCardV extends StatelessWidget {
                                 videoItem.duration,
                               ),
                             ),
+                          if (videoItem.isChargingExclusive)
+                            const PBadge(
+                              top: 6,
+                              right: 6,
+                              size: .small,
+                              type: .error,
+                              text: '充电专属',
+                              fontSize: 10,
+                            ),
                         ],
                       );
                     },
@@ -177,7 +187,7 @@ class VideoCardV extends StatelessWidget {
                     type: .line_primary,
                     fontSize: 9,
                   ),
-                if (videoItem.rcmdReason != null)
+                if (Pref.showRcmdReason && videoItem.rcmdReason != null)
                   PBadge(
                     text: videoItem.rcmdReason,
                     isStack: false,
@@ -192,7 +202,7 @@ class VideoCardV extends StatelessWidget {
                     type: .line_primary,
                     fontSize: 9,
                   ),
-                if (videoItem.isFollowed)
+                if (Pref.showRcmdReason && videoItem.isFollowed)
                   const PBadge(
                     text: '已关注',
                     isStack: false,

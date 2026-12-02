@@ -108,8 +108,9 @@ abstract final class VideoHttp {
 
   static bool _filterWebRcmd(dynamic i) {
     if (i['goto'] != 'av') return true;
-    if (i['owner'] != null &&
-        GlobalData().blackMids.contains(i['owner']['mid'])) {
+    final mid = i['owner']?['mid'];
+    if (RecommendFilter.isWhitelisted(mid is int ? mid : null)) return false;
+    if (mid != null && GlobalData().blackMids.contains(mid)) {
       return true;
     }
     return false;
@@ -122,8 +123,9 @@ abstract final class VideoHttp {
         i['can_play'] != 1) {
       return true;
     }
-    if (i['args'] != null &&
-        GlobalData().blackMids.contains(i['args']['up_id'])) {
+    final mid = i['args']?['up_id'];
+    if (RecommendFilter.isWhitelisted(mid is int ? mid : null)) return false;
+    if (mid != null && GlobalData().blackMids.contains(mid)) {
       return true;
     }
     if (enableFilter &&
@@ -202,9 +204,18 @@ abstract final class VideoHttp {
     }
   }
 
-  static bool _filterHotAndRank(dynamic i) {
-    if (GlobalData().blackMids.contains(i['owner']['mid'])) return false;
+  static bool _filterHotAndRank(dynamic i, {bool full = false}) {
+    final mid = i['owner']?['mid'];
+    if (RecommendFilter.isWhitelisted(mid is int ? mid : null)) return true;
+    if (mid != null && GlobalData().blackMids.contains(mid)) return false;
     if (RecommendFilter.filterTitle(i['title'])) return false;
+    if (full &&
+        (RecommendFilter.filterUpName(i['owner']?['name']) ||
+            RecommendFilter.filterDuration(
+              (i['duration'] as num?)?.toInt() ?? 0,
+            ))) {
+      return false;
+    }
     if (RecommendFilter.filterLikeRatio(i['stat']['like'], i['stat']['view'])) {
       return false;
     }
@@ -226,7 +237,12 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       return Success(
         (res.data['data']['list'] as List)
-            .where(_filterHotAndRank)
+            .where(
+              (e) => _filterHotAndRank(
+                e,
+                full: RecommendFilter.applyFilterToHotVideos,
+              ),
+            )
             .map((e) => HotVideoItemModel.fromJson(e))
             .toList(),
       );
@@ -964,7 +980,12 @@ abstract final class VideoHttp {
     if (res.data['code'] == 0) {
       return Success(
         (res.data['data']['list'] as List)
-            .where(_filterHotAndRank)
+            .where(
+              (e) => _filterHotAndRank(
+                e,
+                full: RecommendFilter.applyFilterToRankVideos,
+              ),
+            )
             .map((e) => HotVideoItemModel.fromJson(e))
             .toList(),
       );

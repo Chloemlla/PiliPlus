@@ -1,6 +1,7 @@
 import 'package:pili_plus/http/loading_state.dart';
 import 'package:pili_plus/http/video.dart';
 import 'package:pili_plus/models/common/rcmd_source.dart';
+import 'package:pili_plus/models/model_rec_video_item.dart';
 import 'package:pili_plus/pages/common/common_controller.dart'
     show RefreshImplMixin;
 import 'package:pili_plus/pages/common/common_list_controller.dart';
@@ -37,7 +38,48 @@ class RcmdController extends CommonListController with RefreshImplMixin {
         desktop: true,
       ),
       RcmdSource.web => VideoHttp.rcmdVideoList(freshIdx: page, ps: 20),
+      RcmdSource.mixed => _mergedRcmd(),
     };
+  }
+
+  /// App + Web 合并：两路并发取数，按 aid/bvid 去重后交错拼接，
+  /// 单路失败时仍展示另一路的结果。
+  Future<LoadingState> _mergedRcmd() async {
+    final appFuture = VideoHttp.rcmdVideoListApp(freshIdx: page);
+    final webFuture = VideoHttp.rcmdVideoList(freshIdx: page, ps: 20);
+    final appRes = await appFuture;
+    final webRes = await webFuture;
+
+    final lists = <List<BaseRcmdVideoItemModel>>[];
+    Error? error;
+    switch (appRes) {
+      case Success(:final response):
+        lists.add(response);
+      case Error failure:
+        error = failure;
+      default:
+    }
+    switch (webRes) {
+      case Success(:final response):
+        lists.add(response);
+      case Error failure:
+        error ??= failure;
+      default:
+    }
+    if (lists.isEmpty) return error ?? const Error('推荐获取失败');
+    if (lists.length == 1) return Success(lists.single);
+
+    final seen = <String>{};
+    final merged = <BaseRcmdVideoItemModel>[];
+    for (var index = 0; lists.any((list) => index < list.length); index++) {
+      for (final list in lists) {
+        if (index >= list.length) continue;
+        final item = list[index];
+        final key = item.aid != null ? 'av${item.aid}' : item.bvid;
+        if (key == null || seen.add(key)) merged.add(item);
+      }
+    }
+    return Success(merged);
   }
 
   @override
