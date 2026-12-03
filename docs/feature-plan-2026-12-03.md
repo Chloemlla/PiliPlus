@@ -512,5 +512,6 @@
 | B5 | 已推送（同上） | `427d4d6bb` | 类型错误已修（`23e003aa3`） | 备注/替换昵称、搜索过滤、b23、投币经验 |
 | CI | macOS 打包改用 hdiutil | `026ee5f1e` | — | 去掉 `npm install -g create-dmg` 的网络依赖 |
 | B6 | 已推送 | `7209fa5a5` | 与 B5 修复同批验证 | 勋章底部面板、投屏、SC 时间、小窗刷新 |
-| B7 | 已推送 | `2a1a142ea` | 验证中（首个 Analyze 仅剩 unused import，已修 `71497c77b`） | Windows SMTC（原生桥）、音频焦点重构 |
+| B7 | 已推送 | `2a1a142ea` | Analyze/Android/iOS/macOS/Linux 全绿；Windows 因 `windows.media.interop.h` 不存在失败，改 C ABI（`b5a3fad29`）重验中 | Windows SMTC（原生桥）、音频焦点重构 |
+| B7 修复 | 已推送 | `71497c77b` `b5a3fad29` `ef01b95db` | 待验 | unused import；SMTC 改用 SDK 自带 C ABI+WRL；Windows 不建 audio_session |
 | B9 补充 | 已推送 | `220e05571` / `e1a6976ce` | 待验 | 楼中楼排序回退主楼；勋章管理页恢复全量 |
