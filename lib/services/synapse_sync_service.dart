@@ -162,10 +162,10 @@ abstract final class SynapseSyncService {
 
   static String get deviceTrackingStatus {
     final id = deviceId;
-    if (id == null) return '设备追踪：首次授权时登记';
-    if (isDeviceTracked) return '设备追踪：已登记（${_shortDeviceId(id)}）';
-    if (isConfigured) return '设备追踪：已上报（${_shortDeviceId(id)}）';
-    return '设备追踪：待授权上报（${_shortDeviceId(id)}）';
+    if (id == null) return '同步设备：首次授权时登记';
+    if (isDeviceTracked) return '同步设备：已登记（${_shortDeviceId(id)}）';
+    if (isConfigured) return '同步设备：已上报（${_shortDeviceId(id)}）';
+    return '同步设备：待授权上报（${_shortDeviceId(id)}）';
   }
 
   static Future<void> disableForLogout() async {

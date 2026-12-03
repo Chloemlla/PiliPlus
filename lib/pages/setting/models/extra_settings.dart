@@ -539,7 +539,7 @@ Future<void> _showSynapseSyncDialog(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('仅已登录的 B 站账号可以启用。点击授权后将调用 Synapse-Client；绑定时会校验当前 B 站 Cookie 并加密存档，之后的同步请求不再携带 Cookie。设置变更会在短暂延迟后上传，并每五分钟检查远端。登录时的 Cookie 上报走下方独立开关，不依赖这里的授权。'),
+              const Text('开启后本机设置会同步到你的其他设备，改动几秒内生效；同步内容不包含你的 B 站 Cookie。使用前需要登录 B 站账号，并完成一次授权。'),
               const SizedBox(height: 4),
               Text(
                 '下载 Synapse-Client: https://github.com/Chloemlla/Synapse-Client/releases/latest',
@@ -558,7 +558,7 @@ Future<void> _showSynapseSyncDialog(
                 builder: (dialogContext, setDialogState) => SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('登录后上报 B 站 Cookie'),
-                  subtitle: const Text('完成 B 站登录时上报一次；本机早就登录好的账号，在每份 Cookie 首次出现时也补报一次。无需 Synapse 账号与授权，按本机设备 id 归类；服务端先向 B 站验证 Cookie 才落库，只存密文。同一份 Cookie 不重复上报，关闭后不再外发。'),
+                  subtitle: const Text('开启后，登录 B 站账号时会把该账号的登录信息上报到同步服务器；服务器只保存加密内容，同一份内容只上报一次，关闭后不再上报。不需要完成上面的授权也能单独开启。'),
                   value: SynapseCookieReport.isEnabled,
                   onChanged: (value) async {
                     await SynapseCookieReport.setEnabled(value);
