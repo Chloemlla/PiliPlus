@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart';
-import 'package:pili_plus/services/audio_handler.dart';
 import 'package:pili_plus/services/service_locator.dart';
 
 /// 把播放状态同步到 Windows 系统媒体控制（SMTC）。
