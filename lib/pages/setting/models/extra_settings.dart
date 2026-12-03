@@ -42,7 +42,6 @@ import 'package:pili_plus/utils/storage_pref.dart';
 import 'package:pili_plus/utils/update.dart';
 import 'package:pili_plus/utils/utils.dart';
 import 'package:pili_plus/services/synapse_ip_verification.dart';
-import 'package:pili_plus/services/synapse_cookie_report.dart';
 import 'package:pili_plus/services/synapse_sync_service.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart' hide RefreshIndicator;
