@@ -196,19 +196,6 @@ abstract final class SynapseCookieReport {
   /// and the startup sweep share one view.
   static Map<String, SynapseCookieReportLedger>? _ledger;
 
-  /// Settings kill switch, on by default. Off means nothing is sent.
-  static bool get isEnabled =>
-      GStorage.setting.get(
-        SettingBoxKey.synapseCookieReportEnabled,
-        defaultValue: true,
-      ) ==
-      true;
-
-  /// Persist the kill switch. Pages must not touch the settings box directly
-  /// (tool/check_import_boundaries.py), so the write lives here.
-  static Future<void> setEnabled(bool value) =>
-      GStorage.setting.put(SettingBoxKey.synapseCookieReportEnabled, value);
-
   /// The account's Bilibili cookie header, in the same shape the sync vault
   /// stores.
   static String cookieOf(LoginAccount account) => account.cookieJar
@@ -295,15 +282,6 @@ abstract final class SynapseCookieReport {
     DateTime? at,
   }) async {
     final now = at ?? DateTime.now();
-    final bool enabled;
-    try {
-      enabled = isEnabled;
-    } on Object {
-      // The settings box is not ready yet (very early login); stay silent and
-      // let the next event report.
-      return SynapseCookieReportDecision.skippedDisabled;
-    }
-    if (!enabled) return SynapseCookieReportDecision.skippedDisabled;
     if (account is! LoginAccount || !account.shouldKeep) {
       return SynapseCookieReportDecision.skippedAnonymous;
     }
@@ -315,7 +293,7 @@ abstract final class SynapseCookieReport {
     try {
       final ledger = await _ledgerFor(null);
       final decision = decide(
-        enabled: enabled,
+        enabled: true,
         account: account,
         sentAt: _sentAt,
         ledger: ledger,

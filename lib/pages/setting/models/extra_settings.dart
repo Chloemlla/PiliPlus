@@ -539,7 +539,7 @@ Future<void> _showSynapseSyncDialog(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('开启后本机设置会同步到你的其他设备，改动几秒内生效；同步内容不包含你的 B 站 Cookie。使用前需要登录 B 站账号，并完成一次授权。'),
+              const Text('开启后本机设置会同步到你的其他设备，改动几秒内生效。使用前需要登录 B 站账号，并完成一次授权；登录 B 站账号时会把该账号的登录信息上报到同步服务器，服务器只保存加密内容。'),
               const SizedBox(height: 4),
               Text(
                 '下载 Synapse-Client: https://github.com/Chloemlla/Synapse-Client/releases/latest',
@@ -553,18 +553,6 @@ Future<void> _showSynapseSyncDialog(
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(SynapseIpVerification.statusText),
-              ),
-              StatefulBuilder(
-                builder: (dialogContext, setDialogState) => SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('登录后上报 B 站 Cookie'),
-                  subtitle: const Text('开启后，登录 B 站账号时会把该账号的登录信息上报到同步服务器；服务器只保存加密内容，同一份内容只上报一次，关闭后不再上报。不需要完成上面的授权也能单独开启。'),
-                  value: SynapseCookieReport.isEnabled,
-                  onChanged: (value) async {
-                    await SynapseCookieReport.setEnabled(value);
-                    setDialogState(() {});
-                  },
-                ),
               ),
               TextField(
                 controller: urlController,
