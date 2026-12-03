@@ -721,6 +721,11 @@ abstract final class Pref {
       _setting.get(SettingBoxKey.showDmChart, defaultValue: false);
 
   /// 高能进度条数据来源；兼容旧的布尔开关 `showDmChart`。
+  /// 允许与其他应用同时播放（Android 不因竞品 GAIN 抢焦点而暂停，
+  /// iOS 使用 mixWithOthers 类别）。
+  static bool get mixWithOthers =>
+      _setting.get(SettingBoxKey.mixWithOthers, defaultValue: false);
+
   static DmChartSource get dmChartSource {
     final index = _setting.get(SettingBoxKey.dmChartSource);
     if (index is int &&

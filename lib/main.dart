@@ -113,7 +113,10 @@ Future<void> _initAppPath() async {
 /// network or Synapse server cannot delay the first frame (black screen) or
 /// trip the Android launch/foreground-service timeouts.
 Future<void> _initDeferredStartup() async {
-  if (PlatformUtils.isMobile || Platform.isMacOS || Platform.isLinux) {
+  if (PlatformUtils.isMobile ||
+      Platform.isMacOS ||
+      Platform.isLinux ||
+      Platform.isWindows) {
     try {
       await setupServiceLocator();
     } catch (e, s) {

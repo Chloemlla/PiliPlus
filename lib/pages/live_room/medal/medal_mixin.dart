@@ -82,6 +82,10 @@ mixin LiveMedalMixin<T extends StatefulWidget>
             controller: liveController,
             medalController: medalController,
             colorScheme: colorScheme,
+            onShowSettings: () {
+              Get.back();
+              showMedalSettingDialog();
+            },
           ),
         ),
       ),
@@ -96,11 +100,13 @@ class LiveMedalSheet extends StatefulWidget {
     required this.controller,
     required this.medalController,
     required this.colorScheme,
+    required this.onShowSettings,
   });
 
   final LiveRoomController controller;
   final FansMedalController medalController;
   final ColorScheme colorScheme;
+  final VoidCallback onShowSettings;
 
   @override
   State<LiveMedalSheet> createState() => _LiveMedalSheetState();
@@ -250,10 +256,7 @@ class _LiveMedalSheetState extends State<LiveMedalSheet> {
             mainAxisAlignment: .spaceBetween,
             children: [
               TextButton(
-                onPressed: () {
-                  Get.back();
-                  showMedalSettingDialog();
-                },
+                onPressed: widget.onShowSettings,
                 child: const Text('展示设置'),
               ),
               TextButton(

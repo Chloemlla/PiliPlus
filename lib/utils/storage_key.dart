@@ -150,6 +150,7 @@ abstract final class SettingBoxKey {
       showSeekPreview = 'showSeekPreview',
       showDmChart = 'showDmChart',
       dmChartSource = 'dmChartSource',
+      mixWithOthers = 'mixWithOthers',
       enableCommAntifraud = 'enableCommAntifraud',
       biliSendCommAntifraud = 'biliSendCommAntifraud',
       enableCreateDynAntifraud = 'enableCreateDynAntifraud',

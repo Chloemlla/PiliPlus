@@ -281,7 +281,7 @@ class LiveRoomController extends GetxController
       onlyAudio: false,
     );
     if (res case Success(:final response)) {
-      if (response.playurlInfo?.playurl?.stream case final newStream
+      if (response.playurlInfo?.playurl?.stream case final newStream?
           when newStream.isNotEmpty) {
         stream = newStream;
         _initStreamIndex();

@@ -26,6 +26,11 @@ bool FlutterWindow::OnCreate() {
   }
   RegisterPlugins(flutter_controller_->engine());
 
+  HWND window = GetHandle();
+  if (window) {
+    smtc_.Initialize(window, flutter_controller_->engine()->messenger());
+  }
+
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   // flutter_controller_->engine()->SetNextFrameCallback([&]() {

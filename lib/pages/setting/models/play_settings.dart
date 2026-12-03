@@ -418,6 +418,15 @@ List<SettingsModel> get playSettings => [
   ),
   if (PlatformUtils.isMobile)
     SwitchModel(
+      title: '允许与其他应用同时播放',
+      subtitle: '开启后其他应用播放声音时本应用不暂停（Android 不再让出音频焦点）',
+      leading: const Icon(Icons.multitrack_audio_outlined),
+      setKey: SettingBoxKey.mixWithOthers,
+      defaultVal: false,
+      onChanged: (value) => audioSessionHandler?.reconfigure(),
+    ),
+  if (PlatformUtils.isMobile)
+    SwitchModel(
       title: '后台音频服务',
       subtitle: '避免画中画没有播放暂停功能',
       leading: const Icon(Icons.volume_up_outlined),

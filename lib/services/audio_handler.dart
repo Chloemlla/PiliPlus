@@ -32,6 +32,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:get/get_core/src/get_main.dart';
 import 'package:get/get_instance/src/extension_instance.dart';
+import 'package:pili_plus/services/windows_smtc_service.dart';
 import 'package:jni/jni.dart' show JStringExtension;
 import 'package:path/path.dart' as path;
 
@@ -43,6 +44,12 @@ Future<VideoPlayerServiceHandler> initAudioService() {
     return Future<VideoPlayerServiceHandler>.value(
       VideoPlayerServiceHandler(),
     );
+  }
+
+  // Windows has no audio_service backend; the native runner owns SMTC and the
+  // handler forwards its state through WindowsSmtcService.
+  if (Platform.isWindows) {
+    return Future<VideoPlayerServiceHandler>.value(VideoPlayerServiceHandler());
   }
 
   if (Platform.isLinux) {
@@ -177,6 +184,7 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
   void Function()? onSkipToPrevious;
 
   bool get _useNativeAndroidNotification => Platform.isAndroid;
+  bool get _useNativeWindowsSmtc => Platform.isWindows;
   bool get _hasPlaybackTarget =>
       PlPlayerController.instanceExists() ||
       onPlay != null ||
@@ -301,6 +309,9 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
     }
   }
 
+  /// 供原生媒体控制（Windows SMTC）调用的快进/快退入口。
+  Future<void> seekRelative(Duration offset) => _seekRelative(offset);
+
   Future<void> _seekRelative(Duration offset) async {
     final duration = _currentMediaItem?.duration;
     var position = _lastPosition + offset;
@@ -373,6 +384,16 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
     _pendingSeekPosition = null;
     _pendingSeekUntil = null;
     _lastIsLive = newMediaItem.isLive ?? false;
+    if (_useNativeWindowsSmtc) {
+      WindowsSmtcService.instance
+        ..ensureInitialized()
+        ..updateMetadata(
+          title: newMediaItem.title,
+          artist: newMediaItem.artist ?? '',
+          isLive: newMediaItem.isLive ?? false,
+        );
+      return;
+    }
     if (_useNativeAndroidNotification) {
       nativeMediaNotificationService.updateMetadata({
         'id': newMediaItem.id,
@@ -466,6 +487,17 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
     _lastStatus = status;
     _lastBuffering = isBuffering;
     _lastIsLive = isLive;
+    if (_useNativeWindowsSmtc) {
+      WindowsSmtcService.instance
+        ..ensureInitialized()
+        ..updatePlayback(
+          playing: status.isPlaying,
+          hasPrevious: onPrevious != null || onSkipToPrevious != null,
+          hasNext: onNext != null || onSkipToNext != null,
+          isLive: isLive,
+        );
+      return;
+    }
     if (_useNativeAndroidNotification) {
       nativeMediaNotificationService.updatePlayback({
         'playing': status.isPlaying,
@@ -721,6 +753,17 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
     if (_item.isNotEmpty) {
       _item.removeWhere((item) => item.id.endsWith(herotag));
     }
+    if (_useNativeWindowsSmtc) {
+      if (_item.isEmpty) {
+        _currentMediaItem = null;
+        WindowsSmtcService.instance
+          ..ensureInitialized()
+          ..clear();
+      } else {
+        setMediaItem(_item.last);
+      }
+      return;
+    }
     if (_useNativeAndroidNotification) {
       if (_item.isEmpty) {
         _currentMediaItem = null;
@@ -746,6 +789,13 @@ class VideoPlayerServiceHandler extends BaseAudioHandler with SeekHandler {
   void clear() {
     _currentMediaItem = null;
     if (!enableBackgroundPlay) return;
+    if (_useNativeWindowsSmtc) {
+      _item.clear();
+      WindowsSmtcService.instance
+        ..ensureInitialized()
+        ..clear();
+      return;
+    }
     if (_useNativeAndroidNotification) {
       _lastPosition = Duration.zero;
       _lastPushedPosition = Duration.zero;
