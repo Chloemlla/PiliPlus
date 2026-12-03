@@ -500,6 +500,27 @@
 5. 每批提交信息写清：改了什么、为什么、验收判据；GPG 签名 `%G?` = `G`。
 6. 人工清单按各节“判据”记录在批次提交说明或本文件追加的「执行记录」中。
 
+### 本轮 CI 坑（已验证，供后续引用）
+
+1. **AGP 懒加载下载 NDK 被截断，失败信息指向配置阶段而非下载**：run `47124373863` 的 Release Android 报
+   `A problem occurred configuring project ':app' > Process 'sdkmanager' finished with non-zero exit value 1`，
+   真正原因在其上一行 `Warning: ... NDK (Side by side) 28.2.13676358: Error reading Zip content`。
+   AGP 不会重试。已在 `build.yml` 增 `Install Android NDK` 步骤：从 `FlutterExtension.kt` 读默认版本（回退 28.2.13676358），
+   已装则跳过，失败清半截目录与 sdkmanager 缓存后最多 3 次重试，最后校验 `source.properties`。
+
+2. **Windows 的 SMTC 只能用 SDK 自带的 C ABI，C++/WinRT 的 `windows.media.interop.h` 不存在**：`C1083`。
+   正确落法（本机 `cl /std:c++17` + SDK 10.0.26100 头文件实测通过）：
+   - 头文件 `um/SystemMediaTransportControlsInterop.h`，接口是**全局** `::ISystemMediaTransportControlsInterop`（不在 `ABI::Windows::Media` 下）；
+   - `IMusicDisplayProperties` 没有 `put_AlbumTitle`（在 `IMusicDisplayProperties2` 上），不填 album；
+   - `windows.media.h` 只特化 runtime-class 指针对的 `TypedEventHandler`，且 `ITypedEventHandler_impl::Invoke` 用**默认接口**类型；
+   - `MethodChannel::InvokeMethod(method, args, result)` 没有 reply/error 回调重载；
+   - 枚举常量带 `__x_ABI_` 前缀，用 `ABI::Windows::Media::` 限定。
+
+3. **macOS job `cancelled` 且 `steps=0`、`runner_name` 为空 = runner 容量问题，不是代码**：对比同提交 run 的 mac job
+   （`47124373863`，14 步全绿，含 hdiutil 打 DMG）即可排除回归；处置为 `POST /actions/jobs/{id}/rerun`，不要改代码。
+4. **同一次 push 可能只产出一个 run，多个本地提交共用一个 run**：以 `head_sha` 定位 run，用 run 里的 job 列表判断覆盖范围，
+   不要按提交数推算应有多少 run。
+
 ## 10. 执行记录
 
 | 批次 | 状态 | 提交 | CI | 备注 |
@@ -513,5 +534,6 @@
 | CI | macOS 打包改用 hdiutil | `026ee5f1e` | — | 去掉 `npm install -g create-dmg` 的网络依赖 |
 | B6 | 已推送 | `7209fa5a5` | 与 B5 修复同批验证 | 勋章底部面板、投屏、SC 时间、小窗刷新 |
 | B7 | 已推送 | `2a1a142ea` | Analyze/Android/iOS/macOS/Linux 全绿；Windows 因 `windows.media.interop.h` 不存在失败，改 C ABI（`b5a3fad29`）重验中 | Windows SMTC（原生桥）、音频焦点重构 |
-| B7 修复 | 已推送 | `71497c77b` `b5a3fad29` `ef01b95db` | 待验 | unused import；SMTC 改用 SDK 自带 C ABI+WRL；Windows 不建 audio_session |
+| B7 修复 | 已推送 | `71497c77b` `b5a3fad29` `ef01b95db` `a3ae1ff3b` | `a3ae1ff3b`：Analyze/Android/iOS/Linux/**Windows** 全绿；mac 因 runner 未分配而 cancelled（`steps=0`，重跑中） | unused import；SMTC 按 SDK 实际头文件改用 C ABI；Windows 不建 audio_session |
+| CI 修复 | 已推送 | `b7a5a6918` | Android 转绿（`NDK 28.2.13676358 installed on attempt 1`） | AGP 懒加载 NDK 被截断导致 configure 失败，改为先显式安装+重试 |
 | B9 补充 | 已推送 | `220e05571` / `e1a6976ce` | 待验 | 楼中楼排序回退主楼；勋章管理页恢复全量 |
