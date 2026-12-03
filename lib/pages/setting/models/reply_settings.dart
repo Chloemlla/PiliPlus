@@ -184,6 +184,19 @@ List<SettingsModel> get replySettings => [
         .put(SettingBoxKey.reply2SortType, value.index)
         .whenComplete(setState),
   ),
+  NormalModel(
+    title: '楼中楼排序跟随主楼',
+    getSubtitle: () => Pref.reply2SortFollowsMain
+        ? '当前：跟随主楼（${Pref.replySortType.name}）'
+        : '当前：已单独设置（${Pref.reply2SortType.name}）',
+    leading: const Icon(Icons.sync_alt),
+    onTap: (context, setState) {
+      Pref.removeSetting(
+        SettingBoxKey.reply2SortType,
+      ).whenComplete(setState);
+      SmartDialog.showToast('楼中楼排序已恢复为跟随主楼');
+    },
+  ),
 ];
 
 void _showReplyLengthDialog(BuildContext context, VoidCallback setState) {

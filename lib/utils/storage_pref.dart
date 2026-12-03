@@ -1154,11 +1154,19 @@ abstract final class Pref {
         defaultValue: ReplySortType.hot.index,
       )];
 
-  static ReplySortType get reply2SortType =>
-      ReplySortType.values[_setting.get(
-        SettingBoxKey.reply2SortType,
-        defaultValue: ReplySortType.time.index,
-      )];
+  /// 楼中楼排序：未设置（或值越界）时跟随主楼设置。
+  static ReplySortType get reply2SortType {
+    final index = _setting.get(SettingBoxKey.reply2SortType);
+    if (index is int && index >= 0 && index < ReplySortType.values.length) {
+      return ReplySortType.values[index];
+    }
+    return replySortType;
+  }
+
+  static bool get reply2SortFollowsMain =>
+      _setting.get(SettingBoxKey.reply2SortType) == null;
+
+  static Future<void> removeSetting(String key) => _setting.delete(key);
 
   static DynamicBadgeMode get dynamicBadgeMode =>
       DynamicBadgeMode.values[_setting.get(
