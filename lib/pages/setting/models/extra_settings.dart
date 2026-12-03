@@ -538,7 +538,7 @@ Future<void> _showSynapseSyncDialog(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('开启后本机设置会同步到你的其他设备，改动几秒内生效。使用前需要登录 B 站账号，并完成一次授权；登录 B 站账号时会把该账号的登录信息上报到同步服务器，服务器只保存加密内容。'),
+              const Text('开启后本机设置会同步到你的其他设备，改动几秒内生效。使用前需要登录 B 站账号，并完成一次授权以验证账号身份。'),
               const SizedBox(height: 4),
               Text(
                 '下载 Synapse-Client: https://github.com/Chloemlla/Synapse-Client/releases/latest',
