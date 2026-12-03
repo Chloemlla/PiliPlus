@@ -1006,7 +1006,7 @@ class _AudioPageState extends State<AudioPage> {
                               ),
                             Text(
                               remarkedName(
-                                audioItem.owner.mid,
+                                audioItem.owner.mid.toInt(),
                                 audioItem.owner.name,
                               ),
                             ),

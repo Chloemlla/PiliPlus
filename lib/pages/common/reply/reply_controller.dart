@@ -2,6 +2,7 @@ import 'package:pili_plus/common/widgets/colored_box_transition.dart';
 import 'package:pili_plus/common/widgets/flutter/text_field/controller.dart';
 import 'package:pili_plus/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply, ReplyInfo, SubjectControl, Mode, CursorReply;
+import 'package:pili_plus/grpc/reply.dart';
 import 'package:pili_plus/http/loading_state.dart';
 import 'package:pili_plus/http/reply.dart';
 import 'package:pili_plus/models/common/reply/reply_sort_type.dart';

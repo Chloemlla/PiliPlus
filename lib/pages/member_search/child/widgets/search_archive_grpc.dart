@@ -193,7 +193,7 @@ class SearchArchiveGrpc extends StatelessWidget {
             ),
           ),
           Text(
-            "$pubdate${remarkedName(arc.author.mid, arc.author.name)}",
+            "$pubdate${remarkedName(arc.author.mid.toInt(), arc.author.name)}",
             maxLines: 1,
             style: TextStyle(
               fontSize: 12,

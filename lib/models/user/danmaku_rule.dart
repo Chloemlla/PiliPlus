@@ -69,12 +69,6 @@ class RuleFilter {
     }
   }
 
-  /// 编译一批可空 pattern（反序列化路径用），非法项被跳过。
-  static List<RegExp> compileDanmakuRegExps(Iterable<String> patterns) => [
-    for (final pattern in patterns)
-      if (compileDanmakuRegExp(pattern) case final compiled?) compiled,
-  ];
-
   bool remove(DanmakuElem elem) {
     return dmUid.contains(elem.midHash) ||
         dmFilterString.any((i) => elem.content.contains(i)) ||

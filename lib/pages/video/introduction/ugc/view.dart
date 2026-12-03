@@ -923,7 +923,10 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
               crossAxisAlignment: .start,
               children: [
                 Text(
-                  remarkedName(userStat.card?.mid, userStat.card?.name),
+                  remarkedName(
+                    int.tryParse(userStat.card?.mid ?? ''),
+                    userStat.card?.name,
+                  ),
                   maxLines: 1,
                   overflow: .ellipsis,
                   style: TextStyle(

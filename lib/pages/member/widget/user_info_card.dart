@@ -208,7 +208,7 @@ class UserInfoCard extends StatelessWidget {
           GestureDetector(
             onTap: () => Utils.copyText(card.name!),
             child: Text(
-              remarkedName(card.mid, card.name),
+              remarkedName(int.tryParse(card.mid ?? ''), card.name),
               strutStyle: const StrutStyle(
                 height: 1,
                 leading: 0,

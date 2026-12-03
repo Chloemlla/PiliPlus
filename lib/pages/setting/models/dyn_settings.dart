@@ -4,7 +4,6 @@ import 'package:pili_plus/models/dynamics/result.dart'
     show DynamicsDataModel, ItemModulesModel;
 import 'package:pili_plus/pages/main/controller.dart';
 import 'package:pili_plus/pages/setting/models/model.dart';
-import 'package:pili_plus/utils/global_data.dart';
 import 'package:pili_plus/utils/storage.dart';
 import 'package:pili_plus/utils/storage_key.dart';
 import 'package:pili_plus/utils/storage_pref.dart';
