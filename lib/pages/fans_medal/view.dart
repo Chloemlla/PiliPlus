@@ -35,7 +35,13 @@ class _FansMedalPageState extends State<FansMedalPage> with MedalSettingMixin {
   void initState() {
     super.initState();
     _controller = Get.putOrFind(FansMedalController.new);
-    if (_controller.loadingState.value is Loading) {
+    // 勋章管理页看全量列表：清掉直播间维度的筛选
+    final wasScoped =
+        _controller.roomId != null || _controller.targetId != null;
+    _controller
+      ..roomId = null
+      ..targetId = null;
+    if (wasScoped || _controller.loadingState.value is Loading) {
       _controller.queryData();
     }
   }
