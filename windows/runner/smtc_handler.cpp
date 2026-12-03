@@ -3,6 +3,7 @@
 #include <flutter/standard_method_codec.h>
 
 #include <roapi.h>
+#include <systemmediatransportcontrolsinterop.h>
 #include <windows.h>
 #include <windows.foundation.h>
 #include <windows.media.h>
@@ -15,9 +16,28 @@
 
 namespace {
 
-// Only members that exist on ISystemMediaTransportControls since Windows 10
-// 1507 are used; anything newer is optional for a desktop media popup.
 constexpr char kChannelName[] = "pili_plus/smtc";
+
+using ABI::Windows::Foundation::
+    ITypedEventHandler;  // specialized by windows.media.h below
+using ABI::Windows::Media::IMusicDisplayProperties;
+using ABI::Windows::Media::ISystemMediaTransportControls;
+using ABI::Windows::Media::
+    ISystemMediaTransportControlsButtonPressedEventArgs;
+using ABI::Windows::Media::
+    ISystemMediaTransportControlsDisplayUpdater;
+using ABI::Windows::Media::MediaPlaybackStatus;
+using ABI::Windows::Media::MediaPlaybackType;
+using ABI::Windows::Media::SystemMediaTransportControls;
+using ABI::Windows::Media::
+    SystemMediaTransportControlsButtonPressedEventArgs;
+using ABI::Windows::Media::SystemMediaTransportControlsButton;
+
+// windows.media.h registers the MIDL specialization for these exact parameter
+// types; using the ISystemMediaTransportControls* form instead trips the
+// "interface instance has not been specialized by MIDL" static assertion.
+using ButtonPressedHandlerInterface =
+    ABI::Windows::Foundation::__FITypedEventHandler_2_Windows__CMedia__CSystemMediaTransportControls_Windows__CMedia__CSystemMediaTransportControlsButtonPressedEventArgs_t;
 
 std::string StringArg(const flutter::EncodableMap* args, const char* key) {
   if (args == nullptr) return std::string();
@@ -63,23 +83,22 @@ class ButtonPressedHandler
     : public Microsoft::WRL::RuntimeClass<
           Microsoft::WRL::RuntimeClassFlags<Microsoft::WRL::ClassicCom>,
           Microsoft::WRL::FtmBase,
-          ABI::Windows::Foundation::ITypedEventHandler<
-              ABI::Windows::Media::ISystemMediaTransportControls*,
-              ABI::Windows::Media::
-                  ISystemMediaTransportControlsButtonPressedEventArgs*>> {
+          ButtonPressedHandlerInterface> {
  public:
   using Callback = std::function<void(const char*)>;
 
   explicit ButtonPressedHandler(Callback callback)
       : callback_(std::move(callback)) {}
 
+  // ITypedEventHandler_impl declares Invoke with the ABI types of the
+  // aggregate arguments, i.e. the default interfaces, not the runtime classes.
   HRESULT STDMETHODCALLTYPE Invoke(
-      ABI::Windows::Media::ISystemMediaTransportControls* /*sender*/,
-      ABI::Windows::Media::
-          ISystemMediaTransportControlsButtonPressedEventArgs* args) override {
-    if (args == nullptr) return S_OK;
-    ABI::Windows::Media::SystemMediaTransportControlsButton button;
-    if (FAILED(args->get_Button(&button))) return S_OK;
+      ISystemMediaTransportControls* /*sender*/,
+      ISystemMediaTransportControlsButtonPressedEventArgs* event_args)
+      override {
+    if (event_args == nullptr) return S_OK;
+    SystemMediaTransportControlsButton button;
+    if (FAILED(event_args->get_Button(&button))) return S_OK;
     switch (button) {
       case ABI::Windows::Media::SystemMediaTransportControlsButton_Play:
         callback_("play");
@@ -113,8 +132,7 @@ class ButtonPressedHandler
 }  // namespace
 
 struct SmtcHandler::Impl {
-  Microsoft::WRL::ComPtr<ABI::Windows::Media::ISystemMediaTransportControls>
-      controls;
+  Microsoft::WRL::ComPtr<ISystemMediaTransportControls> controls;
   Microsoft::WRL::ComPtr<ButtonPressedHandler> handler;
   EventRegistrationToken button_token{};
   bool token_valid = false;
@@ -136,30 +154,23 @@ void SmtcHandler::Initialize(HWND hwnd, flutter::BinaryMessenger* messenger) {
              std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
                  result) { HandleMethodCall(call, std::move(result)); });
 
-  // The runner does not initialize the Windows Runtime; doing it here is
-  // harmless if a plugin already initialized an apartment
-  // (RPC_E_CHANGED_MODE is ignored), and SMTC silently stays disabled when
-  // anything else fails.
-  const HRESULT init = RoInitialize(RO_INIT_MULTITHREADED);
-  (void)init;
+  // The runner does not initialize the Windows Runtime. RPC_E_CHANGED_MODE
+  // means someone already picked an apartment, which is fine.
+  RoInitialize(RO_INIT_MULTITHREADED);
 
   using Microsoft::WRL::Wrappers::HStringReference;
-  Microsoft::WRL::ComPtr<
-      ABI::Windows::Media::ISystemMediaTransportControlsInterop>
-      interop;
+  Microsoft::WRL::ComPtr<ISystemMediaTransportControlsInterop> interop;
   if (FAILED(RoGetActivationFactory(
           HStringReference(
               RuntimeClass_Windows_Media_SystemMediaTransportControls)
               .Get(),
-          __uuidof(ABI::Windows::Media::
-                       ISystemMediaTransportControlsInterop),
+          __uuidof(ISystemMediaTransportControlsInterop),
           reinterpret_cast<void**>(interop.GetAddressOf())))) {
     return;
   }
 
   if (FAILED(interop->GetForWindow(
-          hwnd,
-          __uuidof(ABI::Windows::Media::ISystemMediaTransportControls),
+          hwnd, __uuidof(ISystemMediaTransportControls),
           reinterpret_cast<void**>(impl_->controls.GetAddressOf())))) {
     return;
   }
@@ -181,16 +192,13 @@ void SmtcHandler::Initialize(HWND hwnd, flutter::BinaryMessenger* messenger) {
 
 void SmtcHandler::UpdateMetadata(const std::string& title,
                                  const std::string& artist,
-                                 const std::string& album,
                                  bool /*is_live*/) {
   if (!available_) return;
-  Microsoft::WRL::ComPtr<
-      ABI::Windows::Media::ISystemMediaTransportControlsDisplayUpdater>
-      updater;
+  Microsoft::WRL::ComPtr<ISystemMediaTransportControlsDisplayUpdater> updater;
   if (FAILED(impl_->controls->get_DisplayUpdater(&updater)) || !updater) return;
   updater->put_Type(ABI::Windows::Media::MediaPlaybackType_Music);
 
-  Microsoft::WRL::ComPtr<ABI::Windows::Media::IMusicDisplayProperties> music;
+  Microsoft::WRL::ComPtr<IMusicDisplayProperties> music;
   if (SUCCEEDED(updater->get_MusicProperties(&music)) && music) {
     HSTRING hstr = nullptr;
     if (SUCCEEDED(Utf8ToHString(title, &hstr))) {
@@ -200,11 +208,6 @@ void SmtcHandler::UpdateMetadata(const std::string& title,
     hstr = nullptr;
     if (SUCCEEDED(Utf8ToHString(artist, &hstr))) {
       music->put_Artist(hstr);
-      if (hstr) WindowsDeleteString(hstr);
-    }
-    hstr = nullptr;
-    if (SUCCEEDED(Utf8ToHString(album, &hstr))) {
-      music->put_AlbumTitle(hstr);
       if (hstr) WindowsDeleteString(hstr);
     }
   }
@@ -229,9 +232,7 @@ void SmtcHandler::Clear() {
   if (!available_) return;
   impl_->controls->put_PlaybackStatus(
       ABI::Windows::Media::MediaPlaybackStatus_Closed);
-  Microsoft::WRL::ComPtr<
-      ABI::Windows::Media::ISystemMediaTransportControlsDisplayUpdater>
-      updater;
+  Microsoft::WRL::ComPtr<ISystemMediaTransportControlsDisplayUpdater> updater;
   if (SUCCEEDED(impl_->controls->get_DisplayUpdater(&updater)) && updater) {
     updater->ClearAll();
     updater->Update();
@@ -246,7 +247,7 @@ void SmtcHandler::HandleMethodCall(
 
   if (method == "updateMetadata") {
     UpdateMetadata(StringArg(args, "title"), StringArg(args, "artist"),
-                   StringArg(args, "album"), BoolArg(args, "isLive", false));
+                   BoolArg(args, "isLive", false));
   } else if (method == "updatePlayback") {
     UpdatePlayback(BoolArg(args, "playing", false),
                    BoolArg(args, "hasPrevious", false),
@@ -263,9 +264,5 @@ void SmtcHandler::HandleMethodCall(
 
 void SmtcHandler::InvokeDart(const std::string& method) {
   if (!channel_) return;
-  channel_->InvokeMethod<flutter::EncodableValue>(
-      method, nullptr,
-      [](const flutter::EncodableValue* /*reply*/) {},
-      [](const std::string& /*code*/, const std::string& /*message*/,
-         const flutter::EncodableValue* /*details*/) {});
+  channel_->InvokeMethod(method, nullptr);
 }

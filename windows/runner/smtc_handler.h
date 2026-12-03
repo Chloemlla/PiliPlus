@@ -28,7 +28,6 @@ class SmtcHandler {
 
   void UpdateMetadata(const std::string& title,
                       const std::string& artist,
-                      const std::string& album,
                       bool is_live);
   void UpdatePlayback(bool playing,
                       bool has_previous,
