@@ -207,6 +207,36 @@ jobs:
           flutter-version-file: pubspec.yaml
           cache: true
 
+      # AGP downloads the NDK lazily while configuring :app. A truncated
+      # download there fails the build with an opaque sdkmanager error
+      # ("Error reading Zip content"), so fetch it here first and retry.
+      - name: Install Android NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          FLUTTER_EXT="${FLUTTER_ROOT:-/opt/hostedtoolcache/flutter}"/packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt
+          # Keep in step with the Flutter SDK's default instead of pinning here.
+          NDK_VERSION="$(awk -F'"' '/val ndkVersion: String/ {print $2; exit}' "$FLUTTER_EXT" 2>/dev/null || true)"
+          NDK_VERSION="${NDK_VERSION:-28.2.13676358}"
+          if [ -f "$SDK_ROOT/ndk/$NDK_VERSION/source.properties" ]; then
+            echo "NDK $NDK_VERSION already installed"
+            exit 0
+          fi
+          for attempt in 1 2 3; do
+            rm -rf "$SDK_ROOT/ndk/$NDK_VERSION" "$HOME/.android/cache"
+            if "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+                --install "ndk;$NDK_VERSION" >/dev/null \
+              && [ -f "$SDK_ROOT/ndk/$NDK_VERSION/source.properties" ]; then
+              echo "NDK $NDK_VERSION installed on attempt $attempt"
+              exit 0
+            fi
+            echo "NDK install attempt $attempt failed; cleaning and retrying"
+            sleep $((attempt * 10))
+          done
+          echo "::error::Failed to install NDK $NDK_VERSION"
+          exit 1
+
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
 
