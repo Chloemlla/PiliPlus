@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:get/get.dart';
 import 'package:pili_plus/services/audio_handler.dart';
 import 'package:pili_plus/services/audio_session.dart';
@@ -28,5 +30,9 @@ Future<void> setupServiceLocator() async {
   liveUpdateService.ensureInitialized();
   final audio = await initAudioService();
   videoPlayerServiceHandler = audio;
-  audioSessionHandler = AudioSessionHandler();
+  // audio_session has no Windows backend; creating the handler there would
+  // only produce a MissingPluginException on an unawaited future.
+  if (!Platform.isWindows) {
+    audioSessionHandler = AudioSessionHandler();
+  }
 }

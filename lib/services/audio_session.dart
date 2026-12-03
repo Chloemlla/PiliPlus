@@ -50,7 +50,12 @@ class AudioSessionHandler {
   }
 
   Future<void> initSession() async {
-    _session = await AudioSession.instance;
+    try {
+      _session = await AudioSession.instance;
+    } catch (_) {
+      // 平台没有 audio_session 实现时静默降级（不影响播放）
+      return;
+    }
     await _configureSession();
 
     _session.interruptionEventStream.listen(_onInterrupted);
