@@ -1,4 +1,4 @@
-import 'package:get/get_rx/src/rx_types/rx_types.dart' show RxInt;
+import 'package:get/get.dart' show RxInt;
 import 'package:pili_plus/utils/storage_pref.dart';
 
 class GlobalData {

@@ -12,6 +12,7 @@ import 'package:pili_plus/utils/extension/selectable_region_ext.dart';
 import 'package:pili_plus/utils/image_utils.dart';
 import 'package:pili_plus/utils/page_utils.dart';
 import 'package:pili_plus/utils/platform_utils.dart';
+import 'package:pili_plus/utils/storage_pref.dart';
 import 'package:pili_plus/utils/screenshot.dart';
 import 'package:pili_plus/utils/utils.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
@@ -194,6 +195,10 @@ Widget _build({
 
   Widget price = Text("￥${item.price}", style: TextStyle(color: bottomColor));
   Widget? remains_;
+  // 发送时间：常驻卡默认显示，剩余时间卡是否显示由设置决定
+  final showStartTime = Pref.superChatTimeType.showFor(
+    persists: remains == null,
+  );
   if (remains != null) {
     remains_ = Obx(
       () => Text(
@@ -201,7 +206,8 @@ Widget _build({
         style: const TextStyle(fontSize: 14, color: Colors.grey),
       ),
     );
-  } else {
+  }
+  if (remains == null || showStartTime) {
     price = Row(
       crossAxisAlignment: .end,
       mainAxisAlignment: .spaceBetween,

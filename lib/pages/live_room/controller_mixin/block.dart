@@ -6,6 +6,10 @@ mixin _LiveBlockMixin on _LiveMedalMixin {
 
   Future<void> _fetchBlockRules() async {
     medalController = Get.putOrFind(FansMedalController.new);
+    // 直播间维度：面板只展示当前房间可佩戴的勋章
+    medalController
+      ..roomId = roomId
+      ..targetId = ruid;
 
     final res = await LiveHttp.getLiveInfoByUser(roomId);
     if (res case Success(:final response)) {

@@ -115,6 +115,7 @@ class LiveRoomController extends GetxController
       sourceController: plPlayerController,
       title: title.value.isEmpty ? '直播间 $currentRoomId' : title.value,
       isLive: true,
+      onRefresh: refreshLiveUrlForMiniPlayer,
       onOpenSource: (_) async {
         await Get.toNamed(
           '/liveRoom',
@@ -270,6 +271,56 @@ class LiveRoomController extends GetxController
     currentQn.value = item.currentQn;
     videoUrl = VideoUtils.getLiveCdnUrl(item, index: liveUrlIndex);
     return playerInit()?.whenComplete(_startSizeSub);
+  }
+
+  /// 小窗刷新：签名地址会过期，重新取一次直播流（不重启主播放器）。
+  Future<String?> refreshLiveUrlForMiniPlayer() async {
+    final res = await LiveHttp.liveRoomInfo(
+      roomId: roomId,
+      qn: (currentQn.value ?? .fromCode(Pref.liveQuality)).code,
+      onlyAudio: false,
+    );
+    if (res case Success(:final response)) {
+      if (response.playurlInfo?.playurl?.stream case final newStream
+          when newStream.isNotEmpty) {
+        stream = newStream;
+        _initStreamIndex();
+      }
+    }
+    return getLiveCastUrl();
+  }
+
+  /// 投屏用的播放地址：优先 HLS（多数电视只认 HLS/TS），其次当前流。
+  /// 不使用用户自定义 CDN 覆盖，避免电视侧域名不可达；AV1 编码也会被跳过。
+  String? getLiveCastUrl() {
+    try {
+      Stream? hlsStream;
+      for (final candidate in stream) {
+        final protocol = candidate.protocolName ?? '';
+        if (protocol.contains('hls') || protocol.contains('http_stream_hls')) {
+          hlsStream = candidate;
+          break;
+        }
+      }
+      final targetStreams = hlsStream == null ? stream : [hlsStream];
+      for (final targetStream in targetStreams) {
+        for (final format in targetStream.format) {
+          final formatName = format.formatName ?? '';
+          if (formatName.isNotEmpty &&
+              formatName != 'ts' &&
+              formatName != 'fmp4') {
+            continue;
+          }
+          for (final codec in format.codec) {
+            if ((codec.codecName ?? '').contains('av1')) continue;
+            if (codec.urlInfo.isEmpty) continue;
+            final urlInfo = codec.urlInfo.first;
+            return '${urlInfo.host}${codec.baseUrl}${urlInfo.extra}';
+          }
+        }
+      }
+    } catch (_) {}
+    return videoUrl;
   }
 
   Future<void> queryLiveInfoH5() async {

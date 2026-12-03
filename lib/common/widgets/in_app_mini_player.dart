@@ -10,6 +10,9 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 typedef InAppMiniPlayerOpenSource = Future<void> Function(int progress);
 
+/// 小窗内重新取流（直播签名地址会过期，需要重新请求）。
+typedef InAppMiniPlayerRefresh = Future<String?> Function();
+
 class InAppMiniPlayerEntry {
   const InAppMiniPlayerEntry({
     required this.id,
@@ -19,6 +22,8 @@ class InAppMiniPlayerEntry {
     required this.videoWidth,
     required this.videoHeight,
     this.onOpenSource,
+    this.isLive = false,
+    this.onRefresh,
   });
 
   final int id;
@@ -28,6 +33,8 @@ class InAppMiniPlayerEntry {
   final int videoWidth;
   final int videoHeight;
   final InAppMiniPlayerOpenSource? onOpenSource;
+  final bool isLive;
+  final InAppMiniPlayerRefresh? onRefresh;
 }
 
 class InAppMiniPlayerService {
@@ -44,6 +51,7 @@ class InAppMiniPlayerService {
     required PlPlayerController sourceController,
     required String title,
     required InAppMiniPlayerOpenSource? onOpenSource,
+    InAppMiniPlayerRefresh? onRefresh,
     bool isLive = false,
     bool pauseSource = true,
     int? aid,
@@ -135,6 +143,8 @@ class InAppMiniPlayerService {
       videoWidth: videoWidth,
       videoHeight: videoHeight,
       onOpenSource: onOpenSource,
+      isLive: isLive,
+      onRefresh: onRefresh,
     );
     return true;
   }
@@ -315,6 +325,7 @@ class _MiniPlayerWindowState extends State<_MiniPlayerWindow> {
   }
 
   Widget get _bottomBar {
+    final entryController = widget.entry.controller;
     return Positioned(
       left: 0,
       right: 0,
@@ -332,25 +343,32 @@ class _MiniPlayerWindowState extends State<_MiniPlayerWindow> {
           children: [
             SizedBox(
               height: 31,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                // playerStatus is a plain enum now (upstream's PlaybackState
-                // refactor), so the play state comes from media_kit's stream to
-                // keep this rebuild reactive.
-                child: StreamBuilder<bool>(
-                  stream: widget.entry.controller.videoPlayerController?.stream
-                      .playing,
-                  initialData:
-                      widget.entry.controller.playerStatus.isPlaying,
-                  builder: (context, snapshot) {
-                    final isPlaying = snapshot.data ?? false;
-                    return _iconButton(
-                      tooltip: isPlaying ? '暂停' : '播放',
-                      icon: isPlaying ? Icons.pause : Icons.play_arrow,
-                      onPressed: _togglePlay,
-                    );
-                  },
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // playerStatus is a plain enum now (upstream's PlaybackState
+                  // refactor), so the play state comes from media_kit's stream
+                  // to keep this rebuild reactive.
+                  StreamBuilder<bool>(
+                    stream:
+                        entryController.videoPlayerController?.stream.playing,
+                    initialData: entryController.playerStatus.isPlaying,
+                    builder: (context, snapshot) {
+                      final isPlaying = snapshot.data ?? false;
+                      return _iconButton(
+                        tooltip: isPlaying ? '暂停' : '播放',
+                        icon: isPlaying ? Icons.pause : Icons.play_arrow,
+                        onPressed: _togglePlay,
+                      );
+                    },
+                  ),
+                  if (widget.entry.isLive && widget.entry.onRefresh != null)
+                    _iconButton(
+                      tooltip: '重新加载',
+                      icon: Icons.refresh,
+                      onPressed: _refresh,
+                    ),
+                ],
               ),
             ),
             Obx(() {
@@ -386,6 +404,18 @@ class _MiniPlayerWindowState extends State<_MiniPlayerWindow> {
         onPressed: onPressed,
         icon: Icon(icon, size: 18, color: Colors.white),
       ),
+    );
+  }
+
+  Future<void> _refresh() async {
+    final onRefresh = widget.entry.onRefresh;
+    if (onRefresh == null) return;
+    final url = await onRefresh();
+    if (url == null || url.isEmpty || !mounted) return;
+    await widget.entry.controller.setDataSource(
+      NetworkSource(videoSource: url, audioSource: null),
+      isLive: true,
+      autoplay: true,
     );
   }
 

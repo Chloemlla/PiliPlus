@@ -21,6 +21,7 @@ import 'package:pili_plus/utils/storage_key.dart';
 import 'package:collection/collection.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:flutter/material.dart';
 
@@ -154,6 +155,22 @@ strutStyle: const StrutStyle(fontSize: 15, leading: 0),
               ),
               onTap: widget.onSendDanmaku,
             ),
+          ComBtn(
+            height: btnHeight,
+            tooltip: '投屏',
+            onTap: () {
+              final url = liveController.getLiveCastUrl();
+              if (url == null || url.isEmpty) {
+                SmartDialog.showToast('当前没有可投屏的直播地址');
+                return;
+              }
+              Get.toNamed(
+                '/dlna',
+                parameters: {'url': url, 'title': liveController.title.value},
+              );
+            },
+            icon: const Icon(size: 18, Icons.cast, color: Colors.white),
+          ),
           if (!plPlayerController.isDesktopPip)
             ComBtn(
               height: 30,

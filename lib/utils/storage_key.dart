@@ -221,6 +221,7 @@ abstract final class SettingBoxKey {
       autoWearMedal = 'autoWearMedal';
 
   static const String superChatType = 'superChatType',
+      superChatTimeType = 'superChatTimeType',
       enableFullScreenSC = 'enableFullScreenSC',
       fullScreenSCOpacity = 'fullScreenSCOpacity',
       fullScreenSCScale = 'fullScreenSCScale',

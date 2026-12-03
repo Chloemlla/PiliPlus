@@ -4,6 +4,7 @@ import 'package:pili_plus/common/widgets/custom_icon.dart';
 import 'package:pili_plus/common/widgets/image_grid/image_grid_view.dart';
 import 'package:pili_plus/models/common/audio_normalization.dart';
 import 'package:pili_plus/models/common/dm_chart_source.dart';
+import 'package:pili_plus/models/common/super_chat_time_type.dart';
 import 'package:pili_plus/models/common/super_chat_type.dart';
 import 'package:pili_plus/models/common/super_resolution_type.dart';
 import 'package:pili_plus/models/common/video/subtitle_pref_type.dart';
@@ -302,6 +303,16 @@ List<SettingsModel> get playSettings => [
     onSelected: (value, setState) => GStorage.setting
         .put(SettingBoxKey.superChatType, value.index)
         .whenComplete(setState),
+  ),
+  PopupModel(
+    title: 'SuperChat 发送时间显示',
+    leading: const Icon(Icons.schedule),
+    value: () => Pref.superChatTimeType,
+    items: SuperChatTimeType.values,
+    onSelected: (value, setState) => Pref.setSetting(
+      SettingBoxKey.superChatTimeType,
+      value.index,
+    ).whenComplete(setState),
   ),
   NormalModel(
     title: '全屏 SuperChat 设置',

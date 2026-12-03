@@ -18,6 +18,7 @@ import 'package:pili_plus/models/common/rcmd_source.dart';
 import 'package:pili_plus/models/common/reply/reply_sort_type.dart';
 import 'package:pili_plus/models/common/sponsor_block/segment_type.dart';
 import 'package:pili_plus/models/common/sponsor_block/skip_type.dart';
+import 'package:pili_plus/models/common/super_chat_time_type.dart';
 import 'package:pili_plus/models/common/super_chat_type.dart';
 import 'package:pili_plus/models/common/super_resolution_type.dart';
 import 'package:pili_plus/models/common/theme/theme_type.dart';
@@ -1379,6 +1380,12 @@ abstract final class Pref {
 
   static bool get showMemberShop =>
       _setting.get(SettingBoxKey.showMemberShop, defaultValue: false);
+
+  static SuperChatTimeType get superChatTimeType =>
+      SuperChatTimeType.values[_setting.get(
+        SettingBoxKey.superChatTimeType,
+        defaultValue: SuperChatTimeType.whenPersist.index,
+      )];
 
   static SuperChatType get superChatType =>
       SuperChatType.values[_setting.get(

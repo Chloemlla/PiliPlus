@@ -11,6 +11,10 @@ class FansMedalController
     extends CommonListController<FansMedalData, FansMedalItem> {
   final count = RxnInt();
 
+  /// 直播间维度：设置后列表只请求当前房间对应的勋章。
+  Object? roomId;
+  Object? targetId;
+
   ConfigPlusData? config;
 
   Future<bool> getConfigPlus() async {
@@ -59,7 +63,11 @@ class FansMedalController
 
   @override
   Future<LoadingState<FansMedalData>> customGetData() =>
-      LiveHttp.fansMedalPanel(page: page);
+      LiveHttp.fansMedalPanel(
+        page: page,
+        roomId: roomId,
+        targetId: targetId,
+      );
 
   Future<bool> onWear(FansMedalItem item, {bool refresh = true}) async {
     final res = await LiveHttp.wearFansMedal(medalId: item.uinfoMedal.id!);
